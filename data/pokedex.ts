@@ -21987,7 +21987,7 @@ export const Pokedex: import('../sim/dex-species').SpeciesDataTable = {
 	zinedinezidane: {
 		num: 10000,
 		name: "Zinedine Zidane",
-		types: ["Stellar","Normal"],
+		types: ["Stellar"],
 		gender: "M",
 		baseStats: { hp: 90, atk: 110, def: 80, spa: 65, spd: 70, spe: 120 },
 		abilities: { 0: "Le Z" },

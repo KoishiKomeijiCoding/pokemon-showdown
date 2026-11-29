@@ -17977,7 +17977,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		name: "Stealth Rock",
 		pp: 20,
 		priority: 0,
-		flags: { reflectable: 1, metronome: 1, mustpressure: 1 },
+		flags: { reflectable: 1, metronome: 1, mustpressure: 1},
 		sideCondition: 'stealthrock',
 		condition: {
 			// this is a side condition
@@ -23655,17 +23655,19 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 							}
 							if (!randomMove) return false;
 							if(pokemon.moveSlots.length < 24) { //on évite d'entrer en terre inconu...
-								pokemon.moveSlots[pokemon.moveSlots.length] = 
-								{
-									id : randomMove.id,
-									move : randomMove.name,
-									pp : randomMove.pp,
-									maxpp : randomMove.pp,
-									disabled: false,
-									used: false,
-									target: randomMove.target,
-									virtual:false,
-								} //Pour une raison obscure l'objet move n'intègre pas l'interface MoveSlot, dcp je fais ça à la main
+									if (!['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'].includes(randomMove.id)) {
+									pokemon.moveSlots[pokemon.moveSlots.length] = 
+									{
+										id : randomMove.id,
+										move : randomMove.name,
+										pp : randomMove.pp,
+										maxpp : randomMove.pp,
+										disabled: false,
+										used: false,
+										target: randomMove.target,
+										virtual:false,
+									} //Pour une raison obscure l'objet move n'intègre pas l'interface MoveSlot, dcp je fais ça à la main
+								}
 							}
 					}
 					this.add('-message', `${pokemon.name} participe au congré de la science !`);
@@ -24083,7 +24085,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 	watchhogblast: {
 		num: 3012,
 		accuracy: 90,
-		basePower: 200,
+		basePower: 150,
 		category: "Physical",
 		name: "WatchHog Blast",
 		pp: 5,
@@ -24234,7 +24236,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				}
 				if (x == 0) {
 					for (const target of pokemon.adjacentFoes()) {
-						target.addVolatile('confusion', target, this.effect);	
+						pokemon.addVolatile('confusion', target, this.effect);	
 					}
 				}
 			},

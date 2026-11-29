@@ -7728,10 +7728,6 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			if (this.effectState.baie == 1) return;
 			if (effect && effect.id === 'zpower') return;
 			this.effectState.baie = 1
-			let i: BoostID;
-			for (i in boost) {
-				boost[i]! *= 2;
-			}
 			if (source.getItem().isBerry) {
 			source.eatItem(true);
 			source.setAbility('gorillatactics', source);
