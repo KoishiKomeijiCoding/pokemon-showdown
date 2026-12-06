@@ -39621,7 +39621,6 @@ export const Learnsets: import('../sim/dex-species').LearnsetDataTable = {
 			attract: ["7M", "6M", "5M", "4M", "3M"],
 			aurasphere: ["9M"],
 			axekick: ["9L53"],
-			batonpass: ["9M"],
 			bide: ["7L1", "6L1", "5L1", "4L1", "3L1"],
 			bodyslam: ["9M", "3T"],
 			brickbreak: ["9M", "7M", "6M", "5M", "4M", "3M"],
@@ -57688,6 +57687,7 @@ export const Learnsets: import('../sim/dex-species').LearnsetDataTable = {
 	},
 	boulistehero: {
 		learnset: {
+			aurasphere: ["9M"],
 			pyroball: ["9L0", "8L0"],
 			energyball: ["9M", "7M", "6M", "5M"],
 			gyroball: ["9M", "7M", "6M", "5M"],
@@ -86441,6 +86441,12 @@ export const Learnsets: import('../sim/dex-species').LearnsetDataTable = {
 	},
 	doji: {
 		learnset: {
+			moonblast: ["9M"],
+			sludgebomb: ["9M"],
+			thunderbolt: ["9M"],
+			thunder: ["9M"],
+			rapidspin: ["9M"],
+			icespinner: ["9M"],
 			poisonjab: ["9M"],
 			cestlheuredesortirlespoubelles: ["9M"],
 			firstimpression: ["9L35", "8L35"],
@@ -103700,7 +103706,6 @@ export const Learnsets: import('../sim/dex-species').LearnsetDataTable = {
 			highjumpkick: ["9M"],
 			icehammer: ["9M"],
 			leafstorm: ["9M"],
-			leechseed: ["9M"],
 			lightofruin: ["9M"],
 			matchagotcha: ["9M"],
 			meteorbeam: ["9M"],
@@ -105505,7 +105510,6 @@ export const Learnsets: import('../sim/dex-species').LearnsetDataTable = {
 			flareblitz: ["9M"],
 			woodhammer: ["9M"],
 			closecombat: ["9M"],
-			drainpunch: ["9M"],
 			trailblaze: ["9M"],
 			grassyglide: ["9M"],
 			grassysurge: ["9M"],

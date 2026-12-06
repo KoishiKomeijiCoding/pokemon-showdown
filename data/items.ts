@@ -8279,15 +8279,23 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 		spritenum: 0,
 		fling: { basePower: 30 },
 		onStart(pokemon) {
-			if (pokemon.baseSpecies.name === 'Hephaistos') {
+			if (pokemon.baseSpecies.name === 'Hephaistos' && pokemon.hasAbility('dieudelaforge')) {
 				this.add('-message', `${pokemon.name} reforge son équipement avec le Lingot de fer !`);
-				pokemon.forgeItems(3);
+				pokemon.forgeItems(2);
 			}
 		},
 		itemUser: ["Hephaistos"],
 		num: 3070,
 		gen: 9,
-		shortDesc: "Hephaistos: forges 3 items when switching in.",
+		shortDesc: "Hephaistos with Dieu de la forge: forges 2 items when switching in.",
+	},
+	porte: {
+		name: "Porte",
+		spritenum: 0,
+		fling: { basePower: 30 },
+		num: 3071,
+		gen: 9,
+		shortDesc: "Okina Matara: Strong Winds can be picked as a season, and is always the 5th weather set.",
 	},
 	amisurlechemin: {
 		name: "Ami sur le chemin",

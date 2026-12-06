@@ -7785,11 +7785,11 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	},
 	standreadyformyworm: {
 		name: "Stand Ready For my Worm",
-		shortDesc: "120 BP physical hit with a high crit ratio.",
+		shortDesc: "100 BP physical hit with a high crit ratio.",
 	},
 	moreofapettome: {
 		name: "More of a pet to me",
-		shortDesc: "Status move that sets up Swords Dance and Baton Pass.",
+		shortDesc: "+1 Atk and +1 Sp. Atk, then Baton Pass.",
 	},
 	vibecoding: {
 		name: "Vibecoding",
@@ -7939,7 +7939,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	},
 	douche: {
 		name: "Douche",
-		shortDesc: "Creates a shower pseudo-weather field.",
+		shortDesc: "3 turns: Water moves boosted; Haze at the end of each turn.",
 	},
 	debatpolitique: {
 		name: "Debat politique",
@@ -8099,7 +8099,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	},
 	durumexpress: {
 		name: "Durum Express",
-		shortDesc: "Heals the user by 1/2 of its max HP and raises its Attack by 1.",
+		shortDesc: "Heals the user by 33% of its max HP and raises its Attack by 1.",
 	},
 	enquetespeciale: {
 		name: "Enquete speciale",

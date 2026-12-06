@@ -273,6 +273,10 @@ export class Pokemon {
 	swordBoost: boolean;
 	shieldBoost: boolean;
 	okinaCetteConne:boolean;
+	/** Triumvirat : déjà envolé une fois dans ce match (abilityState est réinitialisé à chaque switch). */
+	triumviratAVole: boolean;
+	/** Okina Matara : compteur de climats posés (count). Vit sur le Pokémon car abilityState est réinitialisé à chaque changement de forme. */
+	okinaCounter: EffectState;
 	canGemAlert:boolean;
 	epsteinPower:boolean;
 	pompeiBaby:boolean;
@@ -513,6 +517,8 @@ export class Pokemon {
 		this.heroMessageDisplayed = false;
 		this.swordBoost = false;
 		this.okinaCetteConne = false;
+		this.triumviratAVole = false;
+		this.okinaCounter = this.battle.initEffectState({ id: 'okinacounter', count: 0 });
 		this.ameCollectee = 1000;
 		this.soulShield = 0;
 		this.forgedItems = [];
@@ -1891,6 +1897,7 @@ export class Pokemon {
 	clearVolatile(includeSwitchFlags = true) {
 		// Le client efface les compteurs affichés (-start) à la sortie du terrain : on oublie l'étiquette mémorisée
 		this.abilityState.shown = '';
+		this.okinaCounter.count = 0;
 		this.forgedItems = [];
 		this.forgePending = 0;
 		this.forgeOffer = null;
