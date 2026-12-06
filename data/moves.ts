@@ -21923,11 +21923,12 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 	standreadyformyworm: {
 		num: 400,
 		accuracy: 100,
-		basePower: 120,
+		basePower: 100,
 		category: "Physical",
 		name: "Stand Ready For my Worm",
 		pp: 15,
 		priority: 0,
+		critRatio: 2,
 		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
 		target: "normal",
 		type: "Stellar",
@@ -21944,7 +21945,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		priority: 0,
 		flags: { snatch: 1, dance: 1, metronome: 1, shitpost: 1 },
 		onHit(pokemon) {
-			this.actions.useMove('swordsdance', pokemon);
+			this.boost({ atk: 1, spa: 1 }, pokemon);
 			this.actions.useMove('batonpass', pokemon);
 		},
 		target: "self",
@@ -23293,10 +23294,6 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 					return this.chainModify([5325, 4096]);
 				}
 			},
-			onChangeBoost(boost, target, source, effect) {
-				if (source == undefined) return;
-					this.actions.useMove('haze', source);
-			},
 			onFieldStart(field, source, effect) {
 				if (effect?.effectType === 'Ability') {
 					this.add('-fieldstart', 'Douche', '[from] ability: ' + effect.name, `[of] ${source}`);
@@ -23306,7 +23303,15 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			},
 			onFieldResidualOrder: 27,
 			onFieldResidualSubOrder: 7,
+			onFieldResidual() {
+				// Haze à la fin de chaque tour de la douche
+				this.add('-clearallboost');
+				for (const pokemon of this.getAllActive()) pokemon.clearBoosts();
+			},
 			onFieldEnd() {
+				// dernier tour de la douche : haze aussi à la fin de ce tour (3 hazes au total)
+				this.add('-clearallboost');
+				for (const pokemon of this.getAllActive()) pokemon.clearBoosts();
 				this.add('-fieldend', 'Douche');
 			},
 		},
@@ -24430,7 +24435,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		pp: 5,
 		priority: 0,
 		flags: { snatch: 1, heal: 1, metronome: 1, shitpost: 1 },
-		heal: [1, 2],
+		heal: [33, 100],
 		boosts: {
 			atk: 1,
 		},

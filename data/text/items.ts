@@ -2630,9 +2630,14 @@ export const ItemsText: { [id: IDEntry]: ItemText } = {
 		name: "Vile Vial",
 		shortDesc: "If held by a Venomicon, its Poison- and Flying-type attacks have 1.2x power.",
 	},
+	porte: {
+		name: "Porte",
+		desc: "If held by Okina Matara, Strong Winds joins the weathers its ability can set, and the 5th weather set by its ability is always Strong Winds.",
+		shortDesc: "Okina Matara: Strong Winds can be set; always the 5th weather.",
+	},
 	lingotdefer: {
 		name: "Lingot de fer",
-		desc: "If held by Hephaistos, the user forges 3 items (chosen one by one) each time it switches in. Hephaistos must hold it.",
-		shortDesc: "Hephaistos: forges 3 items on switch-in.",
+		desc: "If held by Hephaistos with the ability Dieu de la forge, the user forges 2 items (chosen one by one) each time it switches in. Hephaistos must hold it.",
+		shortDesc: "Hephaistos with Dieu de la forge: forges 2 items on switch-in.",
 	},
 };

@@ -2323,7 +2323,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	// Shitpost
 	hiddenstarinfourseasons: {
 		name: "HiddenStar in FourSeasons",
-		shortDesc: "On switch-in and at the end of each turn, this pokemon changes the weather.",
+		shortDesc: "On switch-in and each turn end, sets a random weather (Strong Winds only with the Porte, forced on the 5th).",
 
 		activate: "  [POKEMON] prend le contrôle des saisons !",
 	},
@@ -2335,7 +2335,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	intrusion: {
 		name: "Intrusion",
-		shortDesc: "Damages the user when healing is attempted; Dark moves fail.",
+		shortDesc: "Damages the user when healing is attempted.",
 	},
 	superopportunist: {
 		name: "Super Opportunist",
@@ -2391,11 +2391,11 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	terrorisme: {
 		name: "Terrorisme",
-		shortDesc: "Explosive moves hit harder and ignore Normal immunity.",
+		shortDesc: "Explosive moves hit 1.5x harder and ignore Normal immunity.",
 	},
 	grosserveur: {
 		name: "Gros Serveur",
-		shortDesc: "Water moves are boosted and redirected.",
+		shortDesc: "Sets Data Server on switch-in; Water moves are absorbed and redirected.",
 	},
 	musiquecool: {
 		name: "Musique Cool",
@@ -2411,7 +2411,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	joyauxrare: {
 		name: "Joyaux Rare",
-		shortDesc: "Ground moves hit harder and can trigger rare gem upgrades.",
+		shortDesc: "Rock and Ground moves can trigger rare gem upgrades.",
 	},
 	wonderfulsliceoflefto: {
 		name: "Wonderful Slice of Lefto",
@@ -2423,11 +2423,11 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	imawizard: {
 		name: "I'm a Wizard",
-		shortDesc: "Shifts forms and reflects status with a shield.",
+		shortDesc: "Shifts forms; the shield blocks status and a hit, and the attacker loses 25% max HP.",
 	},
 	normalnormalize: {
 		name: "Normal Normalize",
-		shortDesc: "Turns most moves into Normal and blocks Intimidate.",
+		shortDesc: "Turns most moves into Normal (1.5x) and blocks Intimidate.",
 	},
 	mercredi: {
 		name: "Mercredi",
@@ -2472,11 +2472,11 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	worldwidecorruption: {
 		name: "World Wide Corruption",
-		shortDesc: "Blocks negative stat drops and may Parting Shot.",
+		shortDesc: "Blocks negative stat drops and may Parting Shot; immune to Corruption.",
 	},
 	ongachepaslesavon: {
 		name: "On gache pas le savon",
-		shortDesc: "A chaotic anti-status, anti-suppression gimmick.",
+		shortDesc: "Haze, Douche and Savon on switch-in.",
 	},
 	opinionpolitique: {
 		name: "Opinion politique",
@@ -2521,8 +2521,8 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	triumvirat: {
 		name: "Triumvirat",
-		desc: "On entry, this Pokemon uses Icy Wind and sets Snow. From its second turn on, it uses Zap after each of its moves. From entry it is semi-invulnerable like a Pokemon using Fly during its first turn only, landing at the end of it. At the end of its third turn all foes are frozen and its stat changes are reset. Its single-target damaging moves also deal 1/16 max HP to the other adjacent foes of the target (like Flame Burst).",
-		shortDesc: "Entry: Icy Wind, Snow. Zap after each move from turn 2. Fly-like invulnerability on turn 1 only. Freezes foes on turn 3. Single-target hits splash other adjacent foes.",
+		desc: "On entry, this Pokemon uses Icy Wind and sets Snow. It uses Zap after each of its moves, except while flying. On its very first entry of the match only, it is semi-invulnerable like a Pokemon using Fly, landing at the end of that turn. At the end of its third turn all foes are frozen and its stat changes are reset. Its single-target damaging moves also deal 1/16 max HP to the other adjacent foes of the target (like Flame Burst).",
+		shortDesc: "Entry: Icy Wind, Snow. Zap after each move when not flying. Fly-like invulnerability on its first entry only. Freezes foes on turn 3. Single-target hits splash other adjacent foes.",
 	},
 	chinoiseries: {
 		name: "Chinoiseries",
@@ -2546,8 +2546,8 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	hmmmm: {
 		name: "HMMMM",
-		desc: "On entry, uses Mega Saut on every adjacent foe. Leaping moves are 1.3x stronger.",
-		shortDesc: "Uses Mega Saut on entry. Leaping moves 1.3x.",
+		desc: "On entry, uses a single spread Mega Saut on all adjacent foes (power x1 vs 1 foe, x4/3 vs 2, x3/2 vs 3). Leaping moves are 1.3x stronger.",
+		shortDesc: "Spread Mega Saut on entry. Leaping moves 1.3x.",
 	},
 	boomerang: {
 		name: "Boomerang",
@@ -2561,8 +2561,8 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	jackpot: {
 		name: "Jackpot",
-		desc: "Foes' secondary effects never activate and their critical hit ratio is lowered by 6 stages. Roulette of Destiny always rolls a 6 and confusion lasts 2 turns.",
-		shortDesc: "Foes' secondary effects and crits are disabled.",
+		desc: "Foes' secondary effects (except guaranteed 100% ones) never activate and their critical hit ratio is lowered by 6 stages. Roulette of Destiny always rolls a 6 and confusion lasts 2 turns.",
+		shortDesc: "Foes' non-guaranteed secondary effects and crits are disabled.",
 	},
 	champihallucino: {
 		name: "Champi Hallucino",
