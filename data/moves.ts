@@ -24306,4 +24306,144 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		type: "Stellar",
 		contestType: "Cool",
 	},
+	hewillreturn: {
+		num: 10000,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "He'll return",
+		pp: 10,
+		priority: 0,
+		flags: { nonsky: 1, metronome: 1, shitpost: 1 },
+		pseudoWeather:'He will return',
+		condition: {
+			duration: 5,
+			durationCallback(source, effect) {
+				return 5;
+			},
+			onFieldStart(field, source, effect) {
+				if (effect?.effectType === 'Ability') {
+					this.add('-fieldstart', 'He will return', '[from] ability: ' + effect.name, `[of] ${source}`);
+				} else {
+					this.add('-fieldstart', 'He will return');
+				}
+			},
+			onFieldResidualOrder: 27,
+			onFieldResidualSubOrder: 7,
+			onFieldEnd(pokemon, field) {
+				for (const pokemon of this.getAllActive()) {
+					this.actions.useMove('revivalblessing', pokemon);
+				}
+				this.add('-fieldend', 'He will return');
+			},
+		},
+		target: "all",
+		type: "Ghost",
+		zMove: { boost: { spe: 1 } },
+		contestType: "Clever",
+	},
+	vent: {
+		num: 9451,
+		accuracy: 100,
+		basePower: 120,
+		category: "Physical",
+		name: "Vent",
+		pp: 10,
+		priority: 0,
+		flags: {
+			contact: 1, charge: 1, protect: 1, mirror: 1,
+			nonsky: 1, metronome: 1, nosleeptalk: 1, noassist: 1, failinstruct: 1, shitpost : 1,
+		},
+		onTryMove(attacker, defender, move) {
+			if (attacker.removeVolatile(move.id)) {
+				return;
+			}
+			this.add('-prepare', attacker, move.name);
+			if (!this.runEvent('ChargeMove', attacker, defender, move)) {
+				return;
+			}
+			attacker.addVolatile('twoturnmove', defender);
+			return null;
+		},
+		condition: {
+			duration: 2,
+			onImmunity(type, pokemon) {
+				if (type === 'sandstorm' || type === 'hail') return false;
+			},
+			onInvulnerability(target, source, move) {
+				if (['eruption', 'cendresdepompei'].includes(move.id)) {
+					return;
+				}
+				return false;
+			},
+			onSourceModifyDamage(damage, source, target, move) {
+				if (move.id === 'eruption' || move.id === 'cendresdepompei') {
+					return this.chainModify(2);
+				}
+			},
+		},
+		target: "normal",
+		type: "Steel",
+		contestType: "Tough",
+	},
+	potentialroom: {
+		num: 4742,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "Potential Room",
+		pp: 10,
+		priority: 0,
+		flags: { mirror: 1, metronome: 1 },
+		pseudoWeather: 'potentialroom',
+		condition: {
+			duration: 5,
+			durationCallback(source, effect) {
+				if (source?.hasAbility('persistent')) {
+					this.add('-activate', source, 'ability: Persistent', '[move] Potential Room');
+					return 7;
+				}
+				return 5;
+			},
+			onFieldStart(field, source) {
+				if (source?.hasAbility('persistent')) {
+					this.add('-fieldstart', 'move: Potential Room', `[of] ${source}`, '[persistent]');
+				} else {
+					this.add('-fieldstart', 'move: Potential Room', `[of] ${source}`);
+				}
+			},
+			onFieldRestart(target, source) {
+				this.field.removePseudoWeather('potentialroom');
+			},
+			// Swapping defenses partially implemented in sim/pokemon.js:Pokemon#calculateStat and Pokemon#getStat
+			onFieldResidualOrder: 27,
+			onFieldResidualSubOrder: 5,
+			onFieldEnd() {
+				this.add('-fieldend', 'move: Potential Room');
+			},
+		},
+		target: "all",
+		type: "Psychic",
+		zMove: { boost: { spd: 1 } },
+		contestType: "Clever",
+	},
+	mahoraga: {
+        num: 2073,
+        accuracy: 100,
+        basePower: 0,
+        category: "Status",
+        name: "Mahoraga",
+        pp: 1,
+        noPPBoosts: true,
+        priority: 0,
+        flags: { protect: 1, reflectable: 1, mirror: 1, bypasssub: 1, metronome: 1, allyanim: 1, failencore: 1, noassist: 1, failcopycat: 1, failmimic: 1, failinstruct: 1 ,shitpost: 1},
+        onHit(target, source, moove) {
+            const mahora = ["kecleon","ditto","castform","lucariomega"]
+            source.formeChange(this.sample(mahora),moove,true, source.name + " I summon you Mahoraga !");//transforminto est forçément temporaire dcp on peut pas utiliser ça
+        },
+        target: "self",
+        type: "Ghost",
+        zMove: { boost: { atk: 1 } },
+        contestType: "Clever",
+    },
 };

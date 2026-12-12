@@ -7344,6 +7344,9 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			if (this.field.getPseudoWeather('nitrodiscord')) {
 				this.add('-start', source, 'typeadd', 'Steel');
 			}
+			if (this.field.getPseudoWeather('potentialroom')) {
+				this.add('-start', source, 'typeadd', 'Normal');
+			}
 		},
 		onResidual(source) {
 			if (this.field.getPseudoWeather('supergravity')) {
@@ -7375,6 +7378,9 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 			if (this.field.getPseudoWeather('nitrodiscord')) {
 				this.add('-start', source, 'typeadd', 'Steel');
+			}
+			if (this.field.getPseudoWeather('potentialroom')) {
+				this.add('-start', source, 'typeadd', 'Normal');
 			}
 		},
 		flags: { shitpost: 1 },
@@ -7535,7 +7541,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				
 			
 		},
-		flags: {},
+		flags: {shitpost: 1},
 		name: "Coin de table",
 		rating: 4.5,
 		num: 1646,
@@ -7572,7 +7578,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 			return false;
 		},
-		flags: {},
+		flags: {shitpost: 1},
 		name: "Azote Solide",
 		rating: 4.5,
 		num: 1647,
@@ -7619,7 +7625,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				}
 			}
 		},
-		flags: {},
+		flags: {shitpost: 1},
 		name: "Moaiiii",
 		rating: 4.5,
 		num: 1649,
@@ -7644,9 +7650,110 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			this.add('-start', source, 'typeadd', 'Fighting');
 			}
 		},
-		flags: {},
+		flags: {shitpost: 1},
 		name: "OughOughOugh",
 		rating: 4.5,
 		num: 1649,
+	},
+	ialwayscomeback: {
+		onTryHit(target, source, move, pokemon) {
+			if (target !== source && move.type === 'Fire') {
+				this.heal(target.baseMaxhp / 4);
+				 this.add('-activate', source, 'ability: I always come back');
+			}
+			if (target !== source && move.type === 'Water') {
+				this.damage(target.baseMaxhp / 8, pokemon);
+				 this.add('-activate', source, 'ability: I always come back');
+			}
+		},
+		onDamagingHitOrder: 1,
+		onDamagingHit(damage, target, source, move) {
+			if (!target.hp) {
+				this.actions.useMove('hewillreturn', target);
+			}
+		},
+		onModifyAtkPriority: 5,
+		onModifyAtk(atk, pokemon) {
+			if (pokemon.status) {
+				return this.chainModify(1.3);
+			}
+		},
+		flags: {shitpost: 1},
+		name: "I always come back",
+		rating: 4.5,
+		num: 1650,
+	},
+	alwaysifneveris: {
+		onTryHit(pokemon, target, move) {
+			if (move.ohko) {
+				this.add('-immune', pokemon, '[from] ability: Always if never is');
+				return null;
+			}
+		},
+		onDamagePriority: -30,
+		onDamage(damage, target, source, effect) {
+			if (target.hp === target.maxhp && damage >= target.hp && effect && effect.effectType === 'Move') {
+				this.add('-ability', target, 'Always if never is');
+				this.boost({ spe: 1,spa: 1, atk: 1,def: 1,spd: 1 });
+				this.actions.useMove('mahoraga', target);
+				this.heal(target.baseMaxhp);
+				return 0;
+			}
+		},
+		onModifyMove(move, pokemon) {
+			if (move.secondaries && !move.hasSheerForceBoost) {
+				delete move.secondaries;
+				// Technically not a secondary effect, but it is negated
+				delete move.self;
+				if (move.id === 'clangoroussoulblaze') delete move.selfBoost;
+				// Actual negation of `AfterMoveSecondary` effects implemented in scripts.js
+				move.hasSheerForce = true;
+			}
+		},
+		onBasePowerPriority: 21,
+		onBasePower(basePower, pokemon, target, move, attacker, defender) {
+			if (move.hasSheerForce || move.hasSheerForceBoost) return this.chainModify([5325, 4096]);
+			if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);
+			const basePowerAfterMultiplier = this.modify(basePower, this.event.modifier);
+			this.debug(`Base Power: ${basePowerAfterMultiplier}`);
+			if (basePowerAfterMultiplier <= 60) {
+				this.debug('Technician boost');
+				return this.chainModify(1.5);
+			}
+		},
+			onModifyTypePriority: -1,
+		onModifyType(move, pokemon) {
+			const noModifyType = [
+				'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'technoblast', 'terrainpulse', 'weatherball',
+			];
+			if (move.type === 'Normal' && (!noModifyType.includes(move.id) || this.activeMove?.isMax) &&
+				!(move.isZ && move.category !== 'Status') && !(move.name === 'Tera Blast' && pokemon.terastallized)) {
+				move.type = 'Ice';
+				move.typeChangerBoosted = this.effect;
+			}
+		},
+		onModifyAtkPriority: 5,
+		onModifyAtk(atk, pokemon) {
+			if (pokemon.status) {
+				return this.chainModify(1.5);
+			}
+		},
+		onModifySTAB(stab, source, target, move) {
+			if (move.forceSTAB || source.hasType(move.type)) {
+				if (stab === 2) {
+					return 2.25;
+				}
+				return 2;
+			}
+		},
+		onSourceAfterFaint(length, target, source, effect) {
+			if (effect && effect.effectType === 'Move') {
+				this.boost({ atk: length }, source);
+			}
+		},
+		flags: {shitpost: 1},
+		name: "Always if never is",
+		rating: 4.5,
+		num: 1650,
 	},
 };
