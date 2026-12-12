@@ -12,7 +12,8 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (item.isNonstandard === "Past" || item.isNonstandard === "Future") this.modData('Items', i).isNonstandard = null;
 			if (item.megaStone) {
 				if (item.name !=="Quagsireite" 
-					&& item.name !== "Incineroarite" 
+					&& item.name !== "Incineroarite"
+					&& item.name !== "Regigigasite"  
 					&& item.name !== "Electrodite" 
 					&& item.name !== "Trevenanit" 
 					&& item.name !== "Obliterite"

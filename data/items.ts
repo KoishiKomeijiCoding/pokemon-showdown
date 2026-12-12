@@ -1170,6 +1170,18 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 		gen: 9,
 		isNonstandard: "Future",
 	},
+	regigigasite: {
+		name: "Regigigasite",
+		spritenum: 544,
+		megaStone: { "Regigigas": "Regigigas-Mega" },
+		itemUser: ["Regigigas"],
+		onTakeItem(item, source) {
+			return !item.megaStone?.[source.baseSpecies.baseSpecies];
+		},
+		num: 677,
+		gen: 9,
+		isNonstandard: "Future",
+	},
 	parasectite: {
 		name: "Parasectite",
 		spritenum: 545,
