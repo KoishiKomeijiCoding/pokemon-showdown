@@ -22146,7 +22146,7 @@ export const Pokedex: import('../sim/dex-species').SpeciesDataTable = {
 		eggGroups: ["Flying"],
 	},
 	landorustusk: {
-		num: 645,
+		num: 10001,
 		name: "Landorus-Tusk",
 		types: ["Ground", "Flying","Fighting"],
 		gender: "M",
