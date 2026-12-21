@@ -1,5 +1,17 @@
 
 import { ClauseDialogues } from './clause-dialogues';
+import { VillesFrancaises } from './villes-francaises';
+
+/** Tour de France (Le Coq Francais) : annonce l'étape suivante, dans une ville française pas encore visitée. */
+function tourDeFranceEtape(battle: Battle, move: ActiveMove) {
+	const tour = move as ActiveMove & { etapes?: string[] };
+	tour.etapes ||= [];
+	const dejaVisitees = tour.etapes;
+	const villes = VillesFrancaises.filter(ville => !dejaVisitees.includes(ville));
+	const ville = battle.sample(villes.length ? villes : VillesFrancaises);
+	tour.etapes.push(ville);
+	battle.add('-message', `Étape ${tour.etapes.length} : ${ville}`);
+}
 // List of flags and their descriptions can be found in sim/dex-moves.ts
 
 import { doesNotThrow } from 'node:assert';
@@ -301,7 +313,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			},
 		},
 		target: "normal",
-		type: "Fairy",
+		type: "Sound",
 	},
 	allyswitch: {
 		num: 502,
@@ -696,7 +708,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 	malveillancemax: {
 		num: 10003,
 		accuracy: 100,
-		basePower: 90,
+		basePower: 75,
 		category: "Physical",
 		name: "Malveillance Max",
 		secondaries: [
@@ -2773,7 +2785,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			spa: -1,
 		},
 		target: "normal",
-		type: "Normal",
+		type: "Dark",
 		zMove: { boost: { spd: 1 } },
 		contestType: "Cute",
 	},
@@ -3093,7 +3105,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		flags: { mirror: 1, metronome: 1 },
 		onHitField(target, source) {
 			const sideConditions = [
-				'mist', 'lightscreen', 'reflect', 'spikes', 'safeguard', 'tailwind', 'toxicspikes', 'stealthrock', 'waterpledge', 'firepledge', 'grasspledge', 'stickyweb', 'auroraveil', 'luckychant', 'gmaxsteelsurge', 'gmaxcannonade', 'gmaxvinelash', 'gmaxwildfire', 'gmaxvolcalith',
+				'mist', 'lightscreen', 'reflect', 'spikes', 'safeguard', 'tailwind', 'toxicspikes', 'stealthrock', 'waterpledge', 'firepledge', 'grasspledge', 'stickyweb', 'manif', 'auroraveil', 'luckychant', 'gmaxsteelsurge', 'gmaxcannonade', 'gmaxvinelash', 'gmaxwildfire', 'gmaxvolcalith',
 			];
 			let success = false;
 			if (this.gameType === 'freeforall') {
@@ -3510,7 +3522,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		onHit(target, source, move) {
 			let success = false;
 			if (!target.volatiles['substitute'] || move.infiltrates) success = !!this.boost({ evasion: -1 });
-			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 			const removeTarget = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist', ...removeAll];
 			for (const targetCondition of removeTarget) {
 				if (target.side.removeSideCondition(targetCondition)) {
@@ -7565,7 +7577,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		self: {
 			onHit(source) {
 				let success = false;
-				const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+				const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 				const removeTarget = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist', ...removeAll];
 				for (const targetCondition of removeTarget) {
 					if (source.side.foe.removeSideCondition(targetCondition)) {
@@ -12436,7 +12448,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				if (pokemon.removeVolatile('leechseed')) {
 					this.add('-end', pokemon, 'Leech Seed', '[from] move: Mortal Spin', `[of] ${pokemon}`);
 				}
-				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 				for (const condition of sideConditions) {
 					if (pokemon.side.removeSideCondition(condition)) {
 						this.add('-sideend', pokemon.side, this.dex.conditions.get(condition).name, '[from] move: Mortal Spin', `[of] ${pokemon}`);
@@ -12452,7 +12464,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				if (pokemon.hp && pokemon.removeVolatile('leechseed')) {
 					this.add('-end', pokemon, 'Leech Seed', '[from] move: Mortal Spin', `[of] ${pokemon}`);
 				}
-				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 				for (const condition of sideConditions) {
 					if (pokemon.hp && pokemon.side.removeSideCondition(condition)) {
 						this.add('-sideend', pokemon.side, this.dex.conditions.get(condition).name, '[from] move: Mortal Spin', `[of] ${pokemon}`);
@@ -14851,7 +14863,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				if (pokemon.removeVolatile('leechseed')) {
 					this.add('-end', pokemon, 'Leech Seed', '[from] move: Rapid Spin', `[of] ${pokemon}`);
 				}
-				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 				for (const condition of sideConditions) {
 					if (pokemon.side.removeSideCondition(condition)) {
 						this.add('-sideend', pokemon.side, this.dex.conditions.get(condition).name, '[from] move: Rapid Spin', `[of] ${pokemon}`);
@@ -14867,7 +14879,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				if (pokemon.hp && pokemon.removeVolatile('leechseed')) {
 					this.add('-end', pokemon, 'Leech Seed', '[from] move: Rapid Spin', `[of] ${pokemon}`);
 				}
-				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+				const sideConditions = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 				for (const condition of sideConditions) {
 					if (pokemon.hp && pokemon.side.removeSideCondition(condition)) {
 						this.add('-sideend', pokemon.side, this.dex.conditions.get(condition).name, '[from] move: Rapid Spin', `[of] ${pokemon}`);
@@ -17965,7 +17977,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		name: "Stealth Rock",
 		pp: 20,
 		priority: 0,
-		flags: { reflectable: 1, metronome: 1, mustpressure: 1 },
+		flags: { reflectable: 1, metronome: 1, mustpressure: 1},
 		sideCondition: 'stealthrock',
 		condition: {
 			// this is a side condition
@@ -19900,7 +19912,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			for (const active of this.getAllActive()) {
 				if (active.removeVolatile('substitute')) success = true;
 			}
-			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 			const sides = [pokemon.side, ...pokemon.side.foeSidesWithConditions()];
 			for (const side of sides) {
 				for (const sideCondition of removeAll) {
@@ -21703,7 +21715,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			for (const active of this.getAllActive()) {
 				if (active.removeVolatile('substitute')) success = true;
 			}
-			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge'];
+			const removeAll = ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'];
 			const sides = [pokemon.side, ...pokemon.side.foeSidesWithConditions()];
 			for (const side of sides) {
 				for (const sideCondition of removeAll) {
@@ -21882,7 +21894,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 	balles: {
 		num: 817,
 		accuracy: 100,
-		basePower: 50,
+		basePower: 60,
 		category: "Special",
 		name: "Balles",
 		pp: 5,
@@ -21911,13 +21923,13 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 	standreadyformyworm: {
 		num: 400,
 		accuracy: 100,
-		basePower: 120,
+		basePower: 100,
 		category: "Physical",
 		name: "Stand Ready For my Worm",
 		pp: 15,
 		priority: 0,
+		critRatio: 2,
 		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
-		critRatio: 3,
 		target: "normal",
 		type: "Stellar",
 		zMove: { basePower: 190 },
@@ -21933,7 +21945,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		priority: 0,
 		flags: { snatch: 1, dance: 1, metronome: 1, shitpost: 1 },
 		onHit(pokemon) {
-			this.actions.useMove('swordsdance', pokemon);
+			this.boost({ atk: 1, spa: 1 }, pokemon);
 			this.actions.useMove('batonpass', pokemon);
 		},
 		target: "self",
@@ -22485,8 +22497,19 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
         priority: 0,
         flags: { protect: 1, reflectable: 1, mirror: 1, bypasssub: 1, metronome: 1, allyanim: 1, failencore: 1, noassist: 1, failcopycat: 1, failmimic: 1, failinstruct: 1 ,shitpost: 1},
         onHit(target, source, moove) {
-            const lapins = ["diggersby","cinderace","lopunny","azumarill"]
-            target.formeChange(this.sample(lapins),moove,true, target.name + " est transformé en lapin !");//transforminto est forçément temporaire dcp on peut pas utiliser ça
+            const lapins = ["diggersby","cinderace","lopunnymega","azumarill"]
+			const lapin = this.sample(lapins);
+			if (lapin == "azumarill") {
+				target.formeChange(lapin,moove,true,"1", target.name + " est transformé en lapin !"); //le client comprends pas ça mais nique aussi c pas ma faute
+			}
+			if (lapin == "diggersby") {
+				target.formeChange(lapin,moove,true,"H", target.name + " est transformé en lapin !");
+			}
+			if (lapin == "cinderace" || lapin == "lopunnymega") {
+				target.formeChange(lapin,moove,true, target.name + " est transformé en lapin !");//transforminto est forçément temporaire dcp on peut pas utiliser ça
+			}
+		
+
             target.moveSlots[Math.min(Math.floor(Math.random() * (3 + 1)), target.moveSlots.length)] =
             {
                 move: "Bounce",
@@ -22594,7 +22617,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			target.addVolatile('torment')
 		},
 		target: "normal",
-		type: "Ghost",
+		type: "Dark",
 		zMove: { basePower: 160 },
 		contestType: "Tough",
 	},
@@ -22941,7 +22964,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			spe: 1,
 		},
 		target: "self",
-		type: "Stellar",
+		type: "Normal",
 		zMove: { boost: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } },
 		contestType: "Clever",
 	},
@@ -23106,7 +23129,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		category: "Physical",
 		name: "Mega Uppercut",
 		pp: 10,
-		priority: 0,
+		priority: -1,
 		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
 		forceSwitch: true,
 		target: "normal",
@@ -23271,10 +23294,6 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 					return this.chainModify([5325, 4096]);
 				}
 			},
-			onChangeBoost(boost, target, source, effect) {
-				if (source == undefined) return;
-					this.actions.useMove('haze', source);
-			},
 			onFieldStart(field, source, effect) {
 				if (effect?.effectType === 'Ability') {
 					this.add('-fieldstart', 'Douche', '[from] ability: ' + effect.name, `[of] ${source}`);
@@ -23284,7 +23303,15 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			},
 			onFieldResidualOrder: 27,
 			onFieldResidualSubOrder: 7,
+			onFieldResidual() {
+				// Haze à la fin de chaque tour de la douche
+				this.add('-clearallboost');
+				for (const pokemon of this.getAllActive()) pokemon.clearBoosts();
+			},
 			onFieldEnd() {
+				// dernier tour de la douche : haze aussi à la fin de ce tour (3 hazes au total)
+				this.add('-clearallboost');
+				for (const pokemon of this.getAllActive()) pokemon.clearBoosts();
 				this.add('-fieldend', 'Douche');
 			},
 		},
@@ -23316,7 +23343,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				}
 			},
 			onFieldResidual() {
-				const x = Math.floor (Math.random()*(3))
+				const x = Math.floor (Math.random()*(4))
 				for (const pokemon of this.getAllActive()) {
 					if (!pokemon.hasType("Bug")) {
 						if (x == 1) {
@@ -23325,7 +23352,11 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 						}
 						if (x == 2) {
 						this.add('-message', pokemon + "La Republique c'est moi!!!");
-						this.actions.useMove('uproar', pokemon);
+						this.actions.useMove('hypervoice', pokemon);
+						}
+						if (x == 3) {
+						this.add('-message', pokemon + "Sale juif je te dis moi!!!");
+						this.actions.useMove('boomburst', pokemon);
 						}
 					}
 				}
@@ -23337,7 +23368,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			},
 		},
 		target: "all",
-		type: "Dragon",
+		type: "Normal",
 		zMove: { boost: { spe: 1 } },
 		contestType: "Clever",
 
@@ -23484,7 +23515,8 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
         basePower: 0,
         category: "Status",
         name: "Soul Swap",
-        pp: 5,
+        pp: 1,
+		noPPBoosts: true,
         priority: 0,
         flags: { protect: 1, mirror: 1, bypasssub: 1, noassist: 1, failcopycat: 1, failinstruct: 1, shitpost: 1 },
         onHit(target, source) {
@@ -23496,8 +23528,34 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
                 if (target.setAbility('homonculusnightmare', source, this.effect)) {
                     this.add('-message', `${target.name} est piege dans le cauchemar de l'homoncule !`);
                 }
-            }
-            this.add('-message', `${source.name} et ${target.name} ont échangé de corps !`);
+				let nb;
+				let moves;
+				let randomMove;
+				while (target.moveSlots.length < 24) {
+					nb = Math.floor(Math.random() * (3 - 1 + 1)) + 1;
+					moves = this.dex.moves.all().filter(move => (
+							(!move.isNonstandard || move.isNonstandard === 'Unobtainable') &&
+							move.flags['metronome']
+					));
+					if (moves.length) {
+						moves.sort((a, b) => a.num - b.num);
+						randomMove = this.sample(moves);
+					}
+					if (!randomMove) return false;
+					target.moveSlots[target.moveSlots.length] = 
+					{
+						id : randomMove.id,
+						move : randomMove.name,
+						pp : randomMove.pp,
+						maxpp : randomMove.pp,
+						disabled: false,
+						used: false,
+						target: randomMove.target,
+						virtual:false,
+					}
+				}
+            	this.add('-message', `${source.name} et ${target.name} ont échangé de corps !`);
+			}
         },
         target: "normal",
         type: "Ghost",
@@ -23524,12 +23582,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
             const second = this.sample(foes.filter(p => p !== first));
             this.add('-activate', source, 'move: Soul Swap', first);
             first.soulSwapWith(second, source);
-            for (const poke of [first, second]) {
-                if (poke.isAlly(source)) continue;
-                if (poke.setAbility('homonculusnightmare', source, this.effect)) {
-                    this.add('-message', `${poke.name} est piege dans le cauchemar de l'homoncule !`);
-                }
-            }
+           	this.skillSwap(first, second);
             this.add('-message', `${first.name} et ${second.name} ont échangé de corps !`);
         },
         target: "all",
@@ -23607,17 +23660,19 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 							}
 							if (!randomMove) return false;
 							if(pokemon.moveSlots.length < 24) { //on évite d'entrer en terre inconu...
-								pokemon.moveSlots[pokemon.moveSlots.length] = 
-								{
-									id : randomMove.id,
-									move : randomMove.name,
-									pp : randomMove.pp,
-									maxpp : randomMove.pp,
-									disabled: false,
-									used: false,
-									target: randomMove.target,
-									virtual:false,
-								} //Pour une raison obscure l'objet move n'intègre pas l'interface MoveSlot, dcp je fais ça à la main
+									if (!['spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'gmaxsteelsurge', 'manif'].includes(randomMove.id)) {
+									pokemon.moveSlots[pokemon.moveSlots.length] = 
+									{
+										id : randomMove.id,
+										move : randomMove.name,
+										pp : randomMove.pp,
+										maxpp : randomMove.pp,
+										disabled: false,
+										used: false,
+										target: randomMove.target,
+										virtual:false,
+									} //Pour une raison obscure l'objet move n'intègre pas l'interface MoveSlot, dcp je fais ça à la main
+								}
 							}
 					}
 					this.add('-message', `${pokemon.name} participe au congré de la science !`);
@@ -23646,9 +23701,6 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		flags: { snatch: 1, protect: 1, mirror: 1, metronome: 1, shitpost:1},
 		onHit(source) {
 			let number = this.random(1,6);
-			if (source.hasAbility("jackpot")) {
-				number = 6
-			}
 			this.add("-message", source.name + "a roll un " + number)
 			if (number == 6) {
 				const boost: SparseBoostsTable = {"atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1};
@@ -24046,7 +24098,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		flags: { protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
 		target: "normal",
 		type: "Normal",
-		zMove: { basePower: 200 },
+		zMove: { basePower: 300 },
 		contestType: "Cool",
 	},
 	thunder1g: { // Gen 1 : 120 BP, 70% de précision, 10% de Paralysie 1G
@@ -24066,6 +24118,28 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		type: "Electric",
 		zMove: { basePower: 190 },
 		contestType: "Cool",
+	},
+	masterpiece: {
+		num: 20001,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "Masterpiece",
+		pp: 5,
+		priority: 0,
+		flags: { snatch: 1, shitpost: 1 },
+		onTryHit(pokemon) {
+			if (pokemon.ability !== 'dieudelaforge') {
+				this.add('-fail', pokemon);
+				return null;
+			}
+		},
+		onHit(pokemon) {
+			pokemon.forgeItems(2);
+		},
+		target: "self",
+		type: "Fire",
+		zMove: { effect: 'clearnegativeboost' },
 	},
 	dsc: {
 		num: 3812,
@@ -24157,18 +24231,18 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 				if (type === 'Poison') return false;
 			},
 			onResidualOrder: 18,
-			onResidual(target, source, pokemon)
+			onResidual(pokemon)
 			 {const x = Math.floor (Math.random()*(3))
-				for (const target of pokemon.adjacentFoes()) {
-						if (x == 0) {
-						target.addVolatile('confusion', source, this.effect);
-						}
-						if (x == 1) {
-						this.actions.useMove('acid', target);
-						}
-						if (x == 2) {
-						this.actions.useMove('zyklonb', target);
-						}
+				if (x == 1) {
+					this.actions.useMove('acid', pokemon);
+				}
+				if (x == 2) {
+					this.actions.useMove('zyklonb', pokemon);
+				}
+				if (x == 0) {
+					for (const target of pokemon.adjacentFoes()) {
+						pokemon.addVolatile('confusion', target, this.effect);	
+					}
 				}
 			},
 			onEnd(target) {
@@ -24268,7 +24342,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		type: "Stellar",
 		contestType: "Cool",
 	},
-	nitrodiscord: {
+	nitrodiscord: { //?
 		num: 3814,
 		accuracy: true,
 		basePower: 0,
@@ -24446,4 +24520,200 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
         zMove: { boost: { atk: 1 } },
         contestType: "Clever",
     },
+	lameakebab: {
+		num: 10000,
+		accuracy: 100,
+		basePower: 75,
+		category: "Physical",
+		name: "Lame a Kebab",
+		pp: 10,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, slicing: 1, heal: 1, metronome: 1, shitpost: 1 },
+		drain: [1, 2],
+		critRatio: 2,
+		onHit(target, source) {
+			if (source.hasAbility('brocherotative') && source.abilityState.tranches < 3) {
+				source.abilityState.tranches++;
+				this.add('-message', `${source.name} recharge sa broche ! (${source.abilityState.tranches} tranche(s))`);
+				source.showSlices();
+			}
+		},
+		target: "normal",
+		type: "Steel",
+		contestType: "Cool",
+	},
+	gicleedesaucealgerienne: {
+		num: 10000,
+		accuracy: 100,
+		basePower: 90,
+		category: "Special",
+		name: "Giclee de Sauce Algerienne",
+		pp: 10,
+		priority: 0,
+		flags: { protect: 1, mirror: 1, bullet: 1, metronome: 1, shitpost: 1 },
+		secondaries: [
+			{
+				chance: 30,
+				status: 'brn',
+			}, {
+				chance: 30,
+				boosts: {
+					spd: -1,
+				},
+			},
+		],
+		target: "normal",
+		type: "Fire",
+		contestType: "Tough",
+	},
+	durumexpress: {
+		num: 10000,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "Durum Express",
+		pp: 5,
+		priority: 0,
+		flags: { snatch: 1, heal: 1, metronome: 1, shitpost: 1 },
+		heal: [33, 100],
+		boosts: {
+			atk: 1,
+		},
+		target: "self",
+		type: "Normal",
+		contestType: "Cute",
+	},
+	enquetespeciale: {
+		num: 20002,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "Enquete speciale",
+		pp: 5,
+		priority: 0,
+		flags: { bypasssub: 1, metronome: 1, shitpost: 1 },
+		onHit(target, source) {
+			// Révèle l'espèce (rien d'autre) de tous les Pokémon restants de l'adversaire ciblé.
+			const side = target.side;
+			const remaining = side.pokemon.filter(pokemon => !pokemon.fainted);
+			const species = remaining.map(pokemon => pokemon.baseSpecies.name);
+			// Seuls les Pokémon jamais envoyés au combat sont cachés (pas de Team Preview) : on informe le client pour eux.
+			const hidden = remaining.filter(pokemon => !pokemon.everActive).map(pokemon => pokemon.baseSpecies.name);
+			this.add('-message', `${source.name} enquête sur l'équipe de ${side.name} : ${species.join(', ')} (${species.length} restant${species.length > 1 ? 's' : ''}).`);
+			// Avec Team Preview le client connaît déjà toutes les espèces : on ne lui envoie rien (sinon doublons).
+			if (hidden.length && !this.ruleTable.has('teampreview')) this.add('-revealteam', side.id, ...hidden);
+		},
+		target: "normal",
+		type: "Psychic",
+		contestType: "Clever",
+	},
+	// ===== Le Coq Francais =====
+	cocorico: {
+		num: 10000,
+		accuracy: 90,
+		basePower: 150,
+		category: "Special",
+		name: "Cocorico",
+		pp: 5,
+		priority: 0,
+		flags: { recharge: 1, protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
+		self: {
+			volatileStatus: 'mustrecharge',
+		},
+		onPrepareHit(target, source) {
+			this.add('-message', `COCORICOOOOO !`);
+		},
+		target: "normal",
+		type: "Bird",
+		contestType: "Cool",
+	},
+	tourdefrance: {
+		num: 10000,
+		accuracy: 95,
+		basePower: 5,
+		category: "Physical",
+		name: "Tour de France",
+		pp: 10,
+		priority: 0,
+		flags: { protect: 1, mirror: 1, metronome: 1, shitpost: 1 },
+		multihit: 21,
+		multiaccuracy: true,
+		// Une étape (ville française tirée au sort, sans doublon) par coup qui touche, Substitute compris
+		onHit(target, source, move) {
+			tourDeFranceEtape(this, move);
+		},
+		onAfterSubDamage(damage, target, source, move) {
+			tourDeFranceEtape(this, move);
+		},
+		// 21 étapes sur 21 : Maillot Jaune (Vitesse x2 permanente, ne se cumule pas)
+		onAfterMove(source, target, move) {
+			const etapes = (move as ActiveMove & { etapes?: string[] }).etapes;
+			if (etapes?.length !== 21 || !source.hp || source.m.maillotJaune) return;
+			source.m.maillotJaune = true;
+			source.addVolatile('maillotjaune', source, move);
+		},
+		target: "normal",
+		type: "Bird",
+		contestType: "Tough",
+	},
+	chantducoq: {
+		num: 10000,
+		accuracy: 100,
+		basePower: 60,
+		category: "Special",
+		name: "Chant du Coq",
+		pp: 10,
+		priority: 1,
+		flags: { protect: 1, mirror: 1, sound: 1, bypasssub: 1, metronome: 1, shitpost: 1 },
+		sleepUsable: true,
+		// Réveille tous les Pokémon endormis (alliés compris) ; ceux réveillés de force flinchent
+		onAfterMove(source) {
+			if (source.status === 'slp') {
+				source.cureStatus();
+				this.add('-message', `${source.name} se réveille en chantant !`);
+			}
+			for (const pokemon of this.getAllActive()) {
+				if (pokemon === source || !pokemon.hp || pokemon.status !== 'slp') continue;
+				pokemon.cureStatus();
+				this.add('-message', `${pokemon.name} est réveillé en sursaut par le Chant du Coq !`);
+				pokemon.addVolatile('flinch', source);
+			}
+		},
+		target: "normal",
+		type: "Bird",
+		contestType: "Beautiful",
+	},
+	manif: {
+		num: 10000,
+		accuracy: true,
+		basePower: 0,
+		category: "Status",
+		name: "Manif",
+		pp: 20,
+		priority: 0,
+		flags: { reflectable: 1, metronome: 1, mustpressure: 1, shitpost: 1 },
+		sideCondition: 'manif',
+		condition: {
+			// Barricades : chaque Pokémon au sol qui entre perd 1 cran de Vitesse par couche (3 couches max, comme Picots)
+			onSideStart(side) {
+				this.add('-sidestart', side, 'move: Manif');
+				this.effectState.layers = 1;
+			},
+			onSideRestart(side) {
+				if (this.effectState.layers >= 3) return false;
+				this.add('-sidestart', side, 'move: Manif');
+				this.effectState.layers++;
+			},
+			onSwitchIn(pokemon) {
+				// comme Sticky Web : Vol, Lévitation, Ballon, etc. passent au-dessus des barricades
+				if (!pokemon.isGrounded() || pokemon.hasItem('heavydutyboots')) return;
+				this.add('-activate', pokemon, 'move: Manif');
+				this.boost({ spe: -this.effectState.layers }, pokemon, pokemon.side.foe.active[0], this.dex.getActiveMove('manif'));
+			},
+		},
+		target: "foeSide",
+		type: "Normal",
+		zMove: { boost: { spe: 1 } },
+		contestType: "Tough",
+	},
 };

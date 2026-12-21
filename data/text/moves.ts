@@ -7785,11 +7785,11 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	},
 	standreadyformyworm: {
 		name: "Stand Ready For my Worm",
-		shortDesc: "120 BP physical hit with a high crit ratio.",
+		shortDesc: "100 BP physical hit with a high crit ratio.",
 	},
 	moreofapettome: {
 		name: "More of a pet to me",
-		shortDesc: "Status move that sets up Swords Dance and Baton Pass.",
+		shortDesc: "+1 Atk and +1 Sp. Atk, then Baton Pass.",
 	},
 	vibecoding: {
 		name: "Vibecoding",
@@ -7939,7 +7939,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 	},
 	douche: {
 		name: "Douche",
-		shortDesc: "Creates a shower pseudo-weather field.",
+		shortDesc: "3 turns: Water moves boosted; Haze at the end of each turn.",
 	},
 	debatpolitique: {
 		name: "Debat politique",
@@ -8083,5 +8083,51 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 		name: "Lance Pierre",
 		desc: "A 70 BP Rock physical hit on a random adjacent target. Lowers its Defense by 1 stage, then the target uses Rollout if it is Rock-type, otherwise Rock Blast.",
 		shortDesc: "Lowers the target's Defense by 1. Target uses Rollout or Rock Blast.",
+	},
+	masterpiece: {
+		name: "Masterpiece",
+		desc: "The user forges 2 items in addition to the one from its Ability. Each forge draws 3 items and keeps one at random; items stack up to 5 times. Fails if the user does not have the Dieu de la forge Ability.",
+		shortDesc: "User forges 2 items (needs Dieu de la forge).",
+	},
+	lameakebab: {
+		name: "Lame a Kebab",
+		shortDesc: "Drains 1/2 of damage dealt. High crit rate. Refills a slice of Broche Rotative (max 3).",
+	},
+	gicleedesaucealgerienne: {
+		name: "Giclee de Sauce Algerienne",
+		shortDesc: "30% chance to burn the target, 30% chance to lower its Sp. Def by 1.",
+	},
+	durumexpress: {
+		name: "Durum Express",
+		shortDesc: "Heals the user by 33% of its max HP and raises its Attack by 1.",
+	},
+	enquetespeciale: {
+		name: "Enquete speciale",
+		desc: "Reveals the species (nothing else) of every remaining Pokemon on the target's team. Useful in games where teams are hidden (no Team Preview).",
+		shortDesc: "Reveals the species of all of the target's remaining Pokemon.",
+	},
+	cocorico: {
+		name: "Cocorico",
+		desc: "If this move is successful, the user must recharge on the following turn and cannot select a move. COCORICOOOOO!",
+		shortDesc: "User cannot move next turn. COCORICOOOOO!",
+	},
+	tourdefrance: {
+		name: "Tour de France",
+		desc: "Hits 21 times, one stage of the Tour per hit (a random French city). Each hit has its own accuracy check and the move stops at the first miss. If all 21 hits connect, the user wins the Maillot Jaune: its Speed is doubled for the rest of the battle (kept when switching, cannot stack) and its Speed can no longer be lowered.",
+		shortDesc: "Hits 21 times. All 21 hit: Maillot Jaune (Speed x2, permanent).",
+	},
+	chantducoq: {
+		name: "Chant du Coq",
+		desc: "Wakes up every sleeping Pokemon on the field, allies included; each Pokemon woken up this way flinches. Can be used while asleep, in which case the user wakes up too.",
+		shortDesc: "Usable asleep. Wakes everyone up; woken Pokemon flinch.",
+	},
+	manif: {
+		name: "Manif",
+		desc: "Sets up barricades on the opposing side of the field: each grounded opposing Pokemon that switches in loses 1 stage of Speed per layer (Flying types, Levitate, Air Balloon... are immune). Up to 3 layers, like Spikes. Removed by Rapid Spin, Defog, Mortal Spin, Tidy Up; blocked by Heavy-Duty Boots.",
+		shortDesc: "Grounded foes switching in lose 1 Speed per layer. Max 3 layers.",
+
+		start: "  Des barricades ont été dressées du côté de [TEAM] !",
+		end: "  Les barricades autour de [TEAM] ont été démontées !",
+		activate: "  [POKEMON] est ralenti par les barricades de la manif !",
 	},
 };

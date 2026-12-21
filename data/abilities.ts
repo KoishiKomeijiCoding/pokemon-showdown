@@ -32,7 +32,116 @@ Ratings and how they work:
 
 */
 import { ClauseDialogues } from './clause-dialogues';
+import { IpAddresses } from './ip-addresses';
 
+
+/** Okina Matara : adopte la forme qui correspond au climat actuel (voir HiddenStar in FourSeasons). */
+function okinaSyncForme(battle: Battle, pokemon: Pokemon) {
+	if (pokemon.baseSpecies.baseSpecies !== 'Okina Matara' || pokemon.transformed) return;
+	let forme = null;
+	switch (pokemon.effectiveWeather()) {
+	case 'sunnyday':
+	case 'desolateland':
+		if (pokemon.species.id !== 'okinamatarasummer') forme = 'Okina Matara-Summer';
+		break;
+	case 'raindance':
+	case 'primordialsea':
+		if (pokemon.species.id !== 'okinamataraautumn') forme = 'Okina Matara-Autumn';
+		break;
+	case 'hail':
+	case 'snowscape':
+		if (pokemon.species.id !== 'okinamatarawinter') forme = 'Okina Matara-Winter';
+		break;
+	case 'sandstorm':
+		if (pokemon.species.id !== 'okinamataraspring') forme = 'Okina Matara-Spring';
+		break;
+	case 'deltastream':
+		if (pokemon.species.id !== 'okinamataraallseasons') forme = 'Okina Matara-All Seasons';
+		break;
+	default:
+		if (pokemon.species.id !== 'okinamatara') forme = 'Okina Matara';
+		break;
+	}
+	if (pokemon.isActive && forme) {
+		if (forme === 'Okina Matara-All Seasons') {
+			pokemon.formeChange(forme, battle.effect, true, '0', '[msg]');
+		} else {
+			pokemon.formeChange(forme, battle.effect, false, '0', '[msg]');
+		}
+	}
+}
+
+/**
+ * Okina Matara (HiddenStar in FourSeasons) : pose un climat aléatoire (Soleil, Pluie, Neige, Tempête de sable).
+ * Avec l'objet Porte : Strong Winds (deltastream) rejoint les climats possibles, et le 5e climat posé est
+ * toujours Strong Winds. 
+ */
+function okinaSetWeather(battle: Battle, source: Pokemon) {
+	const hasPorte = source.hasItem('porte');
+	const counter = source.okinaCounter;
+	const next = counter.count + 1;
+	let weather: string;
+	if (hasPorte && next >= 5) {
+		weather = 'deltastream';
+	} else {
+		const pool = ['sunnyday', 'raindance', 'snowscape', 'sandstorm'];
+		if (hasPorte) pool.push('deltastream');
+		const current = source.effectiveWeather() as string;
+		const candidates = pool.filter(w => w !== current);
+		weather = battle.sample(candidates);
+	}
+	const posed = battle.field.setWeather(weather);
+	if (posed) counter.count = weather === 'deltastream' && next >= 5 ? 0 : next;
+	// Si le climat n'a pas pu être posé (déjà en place, climat fort...), la forme doit tout de même suivre le climat actuel
+	okinaSyncForme(battle, source);
+}
+
+/**
+ * Detective (Sherlock Holmes) : « DDoS » d'un adversaire. Tout est révélé d'un coup dans le chat (sans animation de talent)
+ * et le client mémorise talent, objet et capacités via la ligne silencieuse `|-detective|`. Rend aussi l'adversaire
+ * touchable malgré ses immunités (volatile `detectiveeye`).
+ */
+function detectiveReveal(battle: Battle, holder: Pokemon, target: Pokemon) {
+	if (!target || target.fainted || target.isAlly(holder)) return;
+	const item = target.getItem();
+	const ability = target.getAbility();
+	const nature = target.getNature();
+	const s = target.storedStats;
+	const moves = target.moveSlots.map(m => m.move);
+	// Ligne silencieuse (pas de texte ni d'animation) : le client mémorise talent, objet et capacités du Pokémon.
+	//battle.add('-detective', target, ability.name, item.name || '', ...moves); //non Claude
+	battle.add('-message', `${holder.name} lance un DDoS sur ${target.name} !`);
+	battle.add('-message', `adresse IP : ${battle.sample(IpAddresses)}`);
+	const sp = target.species;
+	const gender = target.gender === 'M' ? 'mâle' : target.gender === 'F' ? 'femelle' : 'sans genre';
+	battle.add('-message', `Espèce : ${sp.name} (${gender}, taille ${sp.heightm} m, poids ${sp.weightkg} kg, couleur ${sp.color}, groupe d'oeuf ${sp.eggGroups.join('/')})`);
+	battle.add('-message', `Talent : ${ability.name}`);
+	battle.add('-message', `Objet : ${item.name || 'aucun'}`);
+	battle.add('-message', `Capacités : ${moves.join(', ')}`);
+	const label: { [stat: string]: string } = { atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+	let natureText = nature.name ? `${nature.name} (neutre)` : 'inconnue';
+	if (nature.plus && nature.minus) natureText = `${nature.name} (${label[nature.plus]}+, ${label[nature.minus]}-)`;
+	// Stat exacte, EV et IV du set ; le + / - collé aux EV indique l'effet de la nature sur cette stat
+	const evs = target.set.evs;
+	const ivs = target.set.ivs;
+	// Deux lignes seulement (affichage rapide) : stats réelles, puis EV (le + / - collé à l'EV = effet de la nature).
+	// Pas de '|' dans un message (séparateur du protocole) : le client couperait la ligne.
+	const names: { [stat: string]: string } = { hp: 'PV', atk: 'ATK', def: 'DEF', spa: 'SPA', spd: 'SPD', spe: 'SPE' };
+	const real = [`PV: ${target.maxhp}`];
+	const evList = [`${evs.hp} PV`];
+	for (const stat of ['atk', 'def', 'spa', 'spd', 'spe'] as const) {
+		const sign = nature.plus === stat ? '+' : nature.minus === stat ? '-' : '';
+		real.push(`${names[stat]}: ${s[stat]}`);
+		evList.push(`${evs[stat]}${sign} ${label[stat]}`);
+	}
+	battle.add('-message', `Stats : ${real.join(', ')}`);
+	battle.add('-message', `EV : ${evList.join(', ')}   ;   Nature : ${natureText}`);
+	const ivOdd = (['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const).filter(st => ivs[st] !== 31);
+	if (ivOdd.length) battle.add('-message', `IV : ${ivOdd.map(st => `${ivs[st]} ${names[st]}`).join(', ')}`);
+	target.addVolatile('detectiveeye', holder);
+}
+
+//bro pk Claude a mis une fonction ici AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH
 
 export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	noability: {
@@ -1126,7 +1235,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		onTryHit(target, source, move) {
 			if (target !== source && move.type === 'Ground') {
 				if (!this.heal(target.baseMaxhp / 4)) {
-					this.add('-iearthemmune', target, '[from] ability: Earth Eater');
+					this.add('-immune', target, '[from] ability: Earth Eater');
 				}
 				return null;
 			}
@@ -2429,12 +2538,6 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			if (!target.hp) {
 				this.add('-ability', target, 'Intrusion');
 				this.actions.useMove("allahakbar",target)
-			}
-		},
-		onTryHit(target, source, move) {
-			if (target !== source && move.type === 'Dark') {
-				this.add('-immune', target, '[from] ability: Intrusion');
-				return null;
 			}
 		},
 		flags: { shitpost: 1 },
@@ -4420,6 +4523,42 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		rating: -1,
 		num: 112,
 	},
+	faststart: {
+		onStart(pokemon) {
+			this.add('-start', pokemon, 'ability: Fast Start');
+			this.effectState.counter = 5;
+		},
+		onResidualOrder: 28,
+		onResidualSubOrder: 2,
+		onResidual(pokemon) {
+			if (pokemon.activeTurns && this.effectState.counter) {
+				this.effectState.counter--;
+				if (!this.effectState.counter) {
+					this.add('-end', pokemon, 'Fast Start');
+					delete this.effectState.counter;
+				}
+			}
+		},
+		onModifyAtkPriority: 5,
+		onModifyAtk(atk, pokemon) {
+			if (this.effectState.counter) {
+				return this.chainModify(2);
+			}
+		},
+		onModifySpe(spe, pokemon) {
+			if (this.effectState.counter) {
+				return this.chainModify(2);
+			}
+		},
+		onEnd(pokemon) {
+			if (pokemon.beingCalledBack) return;
+			this.add('-end', pokemon, 'Fast Start', '[silent]');
+		},
+		flags: {},
+		name: "Fast Start",
+		rating: -1,
+		num: 112,
+	},
 	slushrush: {
 		onModifySpe(spe, pokemon) {
 			if (this.field.isWeather(['hail', 'snowscape'])) {
@@ -5839,8 +5978,8 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 9999,
 	},
 	mecaniques1g: {
-		onStart() {
-			this.add('-ability', "Mécaniques 1G");
+		onStart(pokemon) {
+			this.add('-ability', pokemon, "Mécaniques 1G");
 			this.add("-message", "Le Pokémon n'est pas affecté par les mécaniques implémentées après la première génération !");
 		},
 		onSourceModifyDamage(damage, source, target, move) { // aucune faiblesse
@@ -5882,24 +6021,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	pompeibaby: {
         onDamagingHitOrder: 29,
         onDamage(damage, target, source, effect) {
-			if (effect.effectType !== 'Move') {
-				if (effect.effectType === 'Ability') this.add('-activate', source, 'ability: ' + effect.name);
-				return false;
-			}
-            if (['ashbaby'].includes(target.species.id) && damage >= target.hp && effect && effect.effectType === 'Move' && !target.transformed) {
-                this.add('-ability', target, 'Pompei Baby');
+            if (['ashbaby'].includes(target.species.id) && damage >= target.hp && effect && effect.effectType === 'Move' && !target.transformed && !target.pompeiBaby) {
 				target.pompeiBaby = true
-                return target.hp - 1;
-            }
-        },
-        onResidual(pokemon) {
-            if (pokemon.baseSpecies.baseSpecies !== 'Ash Baby' || pokemon.transformed || !pokemon.hp) return;
-            if (pokemon.pompeiBaby) {
-				this.heal(pokemon.maxhp);
-                this.add('-activate', pokemon, 'ability: Pompei Baby');
-                pokemon.formeChange('Ash Baby Burned"', this.effect, true);
-                pokemon.formeRegression = true;
-				pokemon.pompeiBaby = false
+				this.heal(target.maxhp);
+                this.add('-activate', target, 'ability: Pompei Baby');
+                target.formeChange('Ash Baby Burned', this.effect, true);
+                target.formeRegression = true;
+                return 0;
             }
         },
         flags: { shitpost: 1 },
@@ -6078,7 +6206,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		onBasePowerPriority: 19,
 		onBasePower(basePower, attacker, defender, move) {
 			if (move.flags['explosive']) {
-				return this.chainModify(2);
+				return this.chainModify(1.5);
 			}
 		},
 		onModifyMove(move,pokemon) {
@@ -6099,7 +6227,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		onTryHit(target, source, move) {
 			if (target !== source && move.type === 'Water') {
 				if (!this.boost({ spa: 1 })) {
-					this.add('-immune', target, '[from] ability: Storm Drain');
+					this.add('-immune', target, '[from] ability: Gros Server');
 				}
 				return null;
 			}
@@ -6110,24 +6238,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			if (this.validTarget(this.effectState.target, source, redirectTarget)) {
 				if (move.smartTarget) move.smartTarget = false;
 				if (this.effectState.target !== target) {
-					this.add('-activate', this.effectState.target, 'ability: Storm Drain');
+					this.add('-activate', this.effectState.target, 'ability: Gros Server');
 				}
 				return this.effectState.target;
 			}
 		},
-		onModifyAtkPriority: 5,
-		onModifyAtk(atk, attacker, defender, move) {
-			if (move.type === 'Electric') {
-				this.debug('Fire Mane boost');
-				return this.chainModify(1.3);
-			}
-		},
-		onModifySpAPriority: 5,
-		onModifySpA(atk, attacker, defender, move) {
-			if (move.type === 'Electric') {
-				this.debug('Fire Mane boost');
-				return this.chainModify(1.3);
-			}
+		onStart(pokemon) {
+			this.field.addPseudoWeather('dataserver', pokemon, this.effect);
 		},
 		flags: { shitpost: 1, breakable: 1 },
 		name: "Gros Serveur",
@@ -6136,12 +6253,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	hiddenstarinfourseasons: {
 		onStart(source) {
-			let weather = this.sample(['sunnyday', 'raindance', 'snowscape', 'sandstorm', 'deltastream']);
-			const fdp = source.effectiveWeather() as string
-			while(weather === fdp) {
-				weather = this.sample(['sunny day', 'rain dance', 'snowscape', 'sandstorm', 'deltastream']);
-			}
-			this.field.setWeather(weather);
+			okinaSetWeather(this, source);
 		},
 		onResidualOrder: 28,
 		onResidualSubOrder: 2,
@@ -6150,50 +6262,18 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				source.okinaCetteConne = false;
 				return;
 			}
-			let weather = this.sample(['sunnyday', 'raindance', 'snowscape', 'sandstorm', 'deltastream']);
-			const fdp = source.effectiveWeather() as string
-			while(weather === fdp) {
-				weather = this.sample(['sunny day', 'rain dance', 'snowscape', 'sandstorm', 'deltastream']);
-			}
-			this.field.setWeather(weather);	
+			okinaSetWeather(this, source);
 		},//marche pas très bien rn
 		onEnd(pokemon) {
 			pokemon.okinaCetteConne = false; //nécessaire au cas ou on envoit Okina sur un switch in gratuit
 		},
+		// La forme suit immédiatement le climat actuel, qu'il soit posé par Okina, par un autre, ou avant son entrée.
 		onWeatherChange(pokemon) {
-			if (pokemon.baseSpecies.baseSpecies !== 'Okina Matara' || pokemon.transformed) return;
-			let forme = null;
-			switch (pokemon.effectiveWeather()) {
-				case 'sunnyday':
-				case 'desolateland':
-					if (pokemon.species.id !== 'okinamatarasummer') forme = 'Okina Matara-Summer';
-					break;
-				case 'raindance':
-				case 'primordialsea':
-					if (pokemon.species.id !== 'okinamataraautumn') forme = 'Okina Matara-Autumn';
-					break;
-				case 'hail':
-				case 'snowscape':
-					if (pokemon.species.id !== 'okinamatarawinter') forme = 'Okina Matara-Winter';
-					break;
-				case 'sandstorm':
-					if (pokemon.species.id !== 'okinamataraspring') forme = 'Okina Matara-Spring';
-					break;
-				case 'deltastream':
-					if (pokemon.species.id !== 'okinamataraallseasons') forme = 'Okina Matara-All Seasons';
-					break;
-				default:
-					if (pokemon.species.id !== 'okinamatara') forme = 'Okina Matara';
-					break;
-				}
-			if (pokemon.isActive && forme) {
-				if (forme === 'Okina Matara-All Seasons' ) {
-					pokemon.formeChange(forme, this.effect, true, '0', '[msg]');
-				}
-				else {
-					pokemon.formeChange(forme, this.effect, false, '0', '[msg]');
-				}
-			}
+			okinaSyncForme(this, pokemon);
+		},
+		// Filet de sécurité : après chaque action, la forme suit le climat actuel quoi qu'il advienne
+		onUpdate(pokemon) {
+			okinaSyncForme(this, pokemon);
 		},
 		flags: { shitpost: 1 },
 		name: "HiddenStar in FourSeasons",
@@ -6201,6 +6281,9 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 1000,
 	},
 	hiddenstarinallseasons: {
+		onUpdate(pokemon) {
+			okinaSyncForme(this, pokemon);
+		},
 		onStart(source) {
 			this.field.setWeather('deltastream');
 			this.actions.useMove('tailwind', source,{is_from_ability: true});
@@ -6267,11 +6350,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 
 			const moveId = 'leechseed'; 
 			const move = this.dex.getActiveMove(moveId);
-			for (const target of pokemon.adjacentFoes()) {
-				if (move) {
-					this.actions.useMove(move, pokemon,{ target: target });
-				}
-			}
+			this.actions.useMove(move, pokemon);
 		},
 		onModifyMove(move, pokemon, target) { // objectif : lancer une seule fois le move pour les 3 oppos au lieu de 3 fois sur chaque
 			if (move.id !== 'leechseed' || pokemon.spreadMoveOnSwitchIn) return;
@@ -6299,18 +6378,8 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	joyauxrare: {
 		onDamagePriority: 1,
-		onModifyAtk(atk, attacker, defender, move) {
-			if (move.type === 'Ground') {
-				return this.chainModify(1.5);
-			}
-		},
-		onModifySpA(atk, attacker, defender, move) {
-			if (move.type === 'Ground') {
-				return this.chainModify(1.5);
-			}
-		},
 		onModifyMove(move, attacker) {
-				if (move.type !== 'Ground') return;
+				if (move.type !== 'Rock' && move.type !== 'Ground') return;
 				if (attacker.species.id === 'mineducongo')
 					if (Math.random() * (100 - 0) + 0 < 33) {
 						this.add('-message',"La Mine du Congo a trouvé la pierre rare !")
@@ -6400,7 +6469,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
                 this.add('-activate', target, "ability: I'm a Wizard!");
                 this.effectState.shield = false;
                 this.add('-end', target, `bouclier`); 
-				this.actions.useMove("fireboll", target,{ target: source ,is_from_ability: true});
+				this.damage(source.baseMaxhp / 4, source, target);
                 return 0;
             }
         },
@@ -6430,7 +6499,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		},
 		onBasePowerPriority: 23,
 		onBasePower(basePower, pokemon, target, move) {
-			if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);
+			if (move.typeChangerBoosted === this.effect) return this.chainModify(1.5);
 		},
 			onModifyMove(move) {
 			if (!move.ignoreImmunity) move.ignoreImmunity = {};
@@ -6460,7 +6529,18 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				}
 				return null;
 			}
-		},
+			},
+			onStart(pokemon) {
+					const today = new Date();
+					const estMercredi = today.getDay() === 3;
+					
+
+					if (estMercredi && pokemon.species.id === "doji" && pokemon.species.forme !== "Primal") {
+						this.add('-activate', pokemon, 'ability: Mercredi');
+						this.add('-message', `Nous sommes Mercredi ! Doji est donc près à libérer sa vrais puissance !`);
+  						pokemon.formeChange('dojiprimal',this.effect,true);
+					} 
+			},
 		flags: { shitpost: 1 },
 		name: "Mercredi",
 		rating: 0,
@@ -6502,11 +6582,11 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		// Deuxième partie : Lors que le pokémon lance une attaque, il lance une attaque Gmax aléatoire en plus.
 		onAfterMove(source, target) {
 			const listeMovesGmax = [
-				'gmaxbefuddle', 'gmaxcannonade', 'gmaxcentiferno', 'gmaxchistrike', 'gmaxcuddle',
+				'gmaxbefuddle', 'gmaxchistrike', 'gmaxcuddle',
 				'gmaxdepletion', 'gmaxfinale', 'gmaxfoamburst', 'gmaxgoldrush', 'gmaxgravitas', 
-				'gmaxmalodor', 'gmaxmeltdown', 'gmaxreplenish', 'gmaxresonance', 'gmaxsandblast', 
+				'gmaxmalodor', 'gmaxmeltdown', 'gmaxreplenish', 'gmaxresonance', 
 				'gmaxsmite', 'gmaxsnooze', 'gmaxstunshock', 'gmaxsweetness', 'gmaxtartness', 
-				'gmaxterror', 'gmaxvinelash', 'gmaxvolcalith', 'gmaxvoltcrash', 'gmaxwildfire', 
+				'gmaxterror', 'gmaxvoltcrash', 
 				'gmaxwindrage' 
 			];
 
@@ -6689,14 +6769,11 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	ballondiscret: {	
 		onStart(pokemon) { // onStart ?
+			pokemon.spreadMoveOnSwitchIn = true;
 			const moveId = 'smokescreen'; // ← Change this to any move you want!
 			const move = this.dex.getActiveMove(moveId);
 			this.add('-ability', pokemon, 'Ballon Discret');
-			for (const target of pokemon.adjacentFoes()) {
-				if (move) {
-					this.actions.useMove(move, pokemon,{ target: target, is_from_ability: true });
-				}
-			}
+			this.actions.useMove(move, pokemon,{is_from_ability: true });
 			this.actions.useMove('celebrate', pokemon);
 		},
 		onBasePowerPriority: 30,
@@ -6707,6 +6784,14 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				this.debug('Technician boost');
 				return this.chainModify(1.5);
 			}
+		},
+		onModifyMove(move, pokemon, target) { // objectif : lancer une seule fois le move pour les 3 oppos au lieu de 3 fois sur chaque
+			if (move.id !== 'smokescreen' || pokemon.spreadMoveOnSwitchIn) return;
+			move.target = 'allAdjacentFoes';
+			pokemon.spreadMoveOnSwitchIn = true; // on a un flag pour faire en sorte que le pokemon n'ait pas le move de base en spread (autre option : créer un move particulier)
+		},
+		onEnd(pokemon) { // reset 
+			pokemon.spreadMoveOnSwitchIn = false; // on reset le flag pour le prochain switchin
 		},
 		flags: { shitpost: 1 },
 		name: "Ballon Discret",
@@ -6737,11 +6822,15 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			const moveId = 'megasaut'; // ← Change this to any move you want!
 			const move = this.dex.getActiveMove(moveId);
 			this.add('-ability', pokemon, 'hmmmm');
-			for (const target of pokemon.adjacentFoes()) {
-				if (move) {
-					this.actions.useMove(move, pokemon,{ target: target, is_from_ability: true });
-				}
+			const foes = pokemon.adjacentFoes();
+			if (!foes.length) return;
+			if (foes.length > 1) {
+				// Une seule attaque de zone sur tous les adversaires adjacents, avec un bonus selon leur nombre :
+				// 1 adversaire x1, 2 adversaires x4/3, 3 adversaires x3/2.
+				move.target = 'allAdjacentFoes';
+				move.basePower = Math.round(move.basePower * (foes.length >= 3 ? 3 / 2 : 4 / 3));
 			}
+			this.actions.useMove(move, pokemon, { target: foes[0], is_from_ability: true });
 		},
 		onBasePowerPriority: 19,
 		onBasePower(basePower, attacker, defender, move) {
@@ -6769,12 +6858,6 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				}
 			}
 		},
-		onSourceModifyDamage(damage, source, target, move) {
-			if (target.getMoveHitData(move).typeMod > 0) {
-				this.debug('World Wide Corruption neutralize');
-				return this.chainModify(0.6);
-			}
-		},
 		onAnyTryMove(target, source, effect) {
 			if (['explosion', 'mindblown', 'mistyexplosion', 'selfdestruct', 'allahakbar'].includes(effect.id)) {
 				this.attrLastMove('[still]');
@@ -6783,7 +6866,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onTryHit(target, source, move) {
-			if (target !== source && move.type === 'Dark') {
+			if (target !== source && move.id === 'corruption') {
 				this.add('-immune', target, '[from] ability: World Wide Corruption');
 				return null;
 			}
@@ -6807,8 +6890,8 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onStart(pokemon) {
-			this.actions.useMove('douche', pokemon);
 			this.actions.useMove('haze', pokemon);
+			this.actions.useMove('douche', pokemon);
 			this.actions.useMove('savon', pokemon);
 		},
 		flags: { shitpost: 1, breakable: 1 },
@@ -6819,9 +6902,6 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	opinionpolitique: {
 		onDamagingHit(damage, target, source, effect) {
 			const x = Math.floor (Math.random()*(3))
-			if (x == 1) {
-					this.actions.useMove('uproar', source);
-			}
 			if (x == 2) {
 					this.actions.useMove('taunt', target);
 			}
@@ -7019,11 +7099,12 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 1845,
 	},
 	urrurr: {
-		onResidual(pokemon) {
+		onDamage(damage,target, source, effect) {
+			const pokemon = target;
 			if (pokemon.baseSpecies.baseSpecies !== 'Cage Gobeline' || pokemon.transformed || !pokemon.hp) return;
 			if (pokemon.hp < pokemon.maxhp / 2) {
 				if (pokemon.species.forme === 'BaseC') {
-					pokemon.formeChange('cagegobelinefree');
+					pokemon.formeChange('cagegobelinefree',this.effect,true);
 				}
 			} 
 		},
@@ -7067,12 +7148,12 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			// Les âmes doivent être toutes collectées
 			if (pokemon.ameCollectee !== 0) return;
 			if (!pokemon.hp || !pokemon.isActive) return;
-            this.add('-activate', pokemon, 'Ame collectee');
+            //this.add('-activate', pokemon, 'Ame collectee');
             if (this.effectState.shown) this.add('-end', pokemon, this.effectState.shown);
             this.effectState.shown = '';
 
 			// Les 1000 âmes collectées se transforment en bouclier, et le Vrai Empereur gagne +20 aux stats (hors PV)
-			pokemon.soulShield = 1000;
+			pokemon.soulShield = 500;
 			pokemon.applyEmperorBonus(20);
 			pokemon.setAbility('trueemperor', pokemon, this.effect, true);
 
@@ -7285,7 +7366,8 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		onFoeModifyMove(move) {
 			if (move.secondaries) {
 				for (const secondary of move.secondaries) {
-					if (secondary.chance) secondary.chance = 0;
+					// les effets secondaires garantis (100 %) ne sont plus évités
+					if (secondary.chance && secondary.chance < 100) secondary.chance = 0;
 				}
 			}
 		},
@@ -7412,27 +7494,33 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 3010,
 	},
 	triumvirat: {
-		// Entrée : Vent Glace + neige. Après chacune de ses attaques (sauf pendant le 1er tour) : Zap.
-		// Dès l'entrée : "vole" (invulnérable comme Vol) pendant le 1er tour seulement, atterrit à la fin du 1er.
+		// Entrée : Vent Glace + neige. Après chacune de ses attaques (sauf tant qu'il est envolé) : Zap.
+		// À sa toute première entrée du match seulement : "vole" (invulnérable comme Vol), atterrit à la fin du tour.
 		// Fin du 3e tour : gèle les adversaires (comme Pote Glace).
 		// Ses attaques offensives monocibles ont un effet d'éclaboussure (Rebondifeu).
 		onStart(pokemon) {
 			this.effectState.tours = 0;
-			this.effectState.vol = true;
 			this.effectState.zapEnCours = false;
 			this.add('-ability', pokemon, 'Triumvirat');
-			this.add('-message', `${pokemon.name} s'envole !`);
+			if (!pokemon.triumviratAVole) {
+				// il ne s'envole qu'une fois par match (champ du Pokémon : abilityState est réinitialisé à chaque switch)
+				pokemon.triumviratAVole = true;
+				this.effectState.vol = true;
+				this.add('-message', `${pokemon.name} s'envole !`);
+			} else {
+				this.effectState.vol = false;
+			}
 			this.field.setWeather('snowscape', pokemon, this.effect);
 			this.effectState.zapEnCours = true;
-			this.actions.useMove('icywind', pokemon);
+			this.actions.useMove('icywind', pokemon,{is_from_ability: true});
 			this.effectState.zapEnCours = false;
 		},
 		// Zap juste après son attaque normale du tour
 		onAfterMove(pokemon, target, move) {
 			if (this.effectState.zapEnCours || !pokemon.hp) return;
-			if (!this.effectState.tours) return; // pas de Zap pendant le 1er tour
+			if (this.effectState.vol) return; // pas de Zap tant qu'il est envolé
 			this.effectState.zapEnCours = true;
-			this.actions.useMove('zap', pokemon);
+			this.actions.useMove('zap', pokemon,{is_from_ability: true});
 			this.effectState.zapEnCours = false;
 		},
 		onResidualOrder: 28,
@@ -7445,14 +7533,14 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				if (this.effectState.vol) this.add('-message', `${pokemon.name} atterrit !`);
 				this.effectState.vol = false;
 			}
-			if (this.effectState.tours === 3) {
+			/*if (this.effectState.tours === 3) {
 				this.add('-activate', pokemon, 'ability: Triumvirat');
 				this.add('-message', `${pokemon.name} glace le terrain !`);
 				for (const target of pokemon.foes()) {
 					target.trySetStatus('frz', pokemon);
 				}
 				pokemon.clearBoosts();
-			}
+			}*/
 		},
 		onInvulnerability(target, source, move) {
 			if (!this.effectState.vol || source === target) return;
@@ -7511,35 +7599,54 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		rating: 5,
 		num: 3040,
 	},
+	detective: {
+		// onSwitchIn explicite : définir onAnySwitchIn désactive le onStart automatique du moteur
+		onStart(pokemon) {
+			this.add('-ability', pokemon, 'Detective');
+			this.effectState.seen = [];
+			for (const foe of pokemon.foes()) {
+				this.effectState.seen.push(foe);
+				detectiveReveal(this, pokemon, foe);
+			}
+		},
+		// onAnySwitchIn ne reçoit que le porteur du talent : on détecte les nouveaux adversaires actifs
+		onAnySwitchInPriority: -2,
+		onAnySwitchIn(holder) {
+			if (!holder || holder.fainted || !holder.isActive) return;
+			this.add('-ability', holder, 'Detective');
+			const active = holder.foes();
+			const seen: Pokemon[] = (this.effectState.seen || []).filter((p: Pokemon) => active.includes(p));
+			for (const foe of active) {
+				if (seen.includes(foe)) continue;
+				seen.push(foe);
+				detectiveReveal(this, holder, foe);
+			}
+			this.effectState.seen = seen;
+		},
+		flags: { shitpost: 1 },
+		name: "Detective",
+		rating: 3,
+		num: 3050,
+	},
+	dieudelaforge: {
+		onResidualOrder: 28,
+		onResidualSubOrder: 2,
+		onResidual(pokemon) {
+			if (!pokemon.fainted) pokemon.forgeItems(1);
+		},
+		flags: { shitpost: 1 },
+		name: "Dieu de la forge",
+		rating: 4,
+		num: 3060,
+	},
 	coindetable: {
 		onResidual(pokemon,source,target){
 			const x = Math.floor (Math.random()*(4))
 				for (const pokemon of this.getAllActive()) {
-					if (pokemon.hasAbility('coindetable')) {
-						if (Math.floor(Math.random() * (3)) == 2) {
-							this.boost({def: 1});
-						}
-					} else { 
-						if (!pokemon.hasAbility('coindetable')) {
+					if (!pokemon.hasAbility('coindetable')) {
 						this.damage(pokemon.baseMaxhp / 16, pokemon);
-						}
 					}
 				}
-		},
-		onDamagingHitOrder: 1,
-		onDamagingHit(damage, target, source, move) {
-			const r = this.random(100);
-				if (r < 11) {
-					this.damage(source.baseMaxhp / 32, source, target);
-				} else if (r < 21) {
-					this.damage(source.baseMaxhp / 16, source, target);
-				} else if (r < 30) {
-					this.damage(source.baseMaxhp / 8, source, target);
-				} else if (r < 40) {
-					this.damage(source.baseMaxhp / 4, source, target);
-				}
-				
-			
 		},
 		flags: {shitpost: 1},
 		name: "Coin de table",
@@ -7586,7 +7693,20 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	moaiiii: {
 		onResidualOrder: 28,
 		onResidualSubOrder: 2,
-		onResidual(pokemon) {
+		onResidual(target) {
+			this.add('-ability', target, 'Moaiiii');
+
+			const r = this.random(100);
+			if (r < 11) {
+				this.field.setTerrain('mistyterrain'); 
+			} else if (r < 21) {
+				this.field.setTerrain('electricterrain');
+			} else if (r < 30) {
+				this.field.setTerrain('psychicterrain');
+			} else if (r < 40) {
+				this.field.setTerrain('grassyterrain');
+			}
+
 			for (const pokemon of this.getAllActive()) {
 				let stats: BoostID[] = [];
 				const boost: SparseBoostsTable = {};
@@ -7611,18 +7731,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				randomStat = stats.length ? this.sample(stats) : undefined;
 				if (randomStat) boost[randomStat] = -1;
 
-				this.boost(boost, pokemon, pokemon);
-			
-				const r = this.random(100);
-				if (r < 11) {
-					this.field.setTerrain('mistyterrain'); 
-				} else if (r < 21) {
-					this.field.setTerrain('electricterrain');
-				} else if (r < 30) {
-					this.field.setTerrain('psychicterrain');
-				} else if (r < 40) {
-					this.field.setTerrain('grassyterrain');
-				}
+				this.boost(boost, pokemon, null, null, true);
 			}
 		},
 		flags: {shitpost: 1},
@@ -7636,14 +7745,10 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			this.add('-ability', pokemon, 'Ough Ough Ough');
 			this.effectState.gluttony = true;
 		},
-		onChangeBoost(boost, target, source, effect, pokemon, item) {
+		onChangeBoost(boost, target, source, effect) {
 			if (this.effectState.baie == 1) return;
 			if (effect && effect.id === 'zpower') return;
 			this.effectState.baie = 1
-			let i: BoostID;
-			for (i in boost) {
-				boost[i]! *= 2;
-			}
 			if (source.getItem().isBerry) {
 			source.eatItem(true);
 			source.setAbility('gorillatactics', source);
@@ -7755,5 +7860,216 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		name: "Always if never is",
 		rating: 4.5,
 		num: 1650,
+	},
+	brocherotative: {
+		// Broche de kebab fixee a la ceinture : 3 tranches par entree, chacune soigne et accelere.
+		onStart(pokemon) {
+			pokemon.abilityState.tranches = 3;
+			pokemon.abilityState.shown = '';
+			this.add('-activate', pokemon, 'ability: Broche Rotative');
+			this.add('-message', `${pokemon.name} a une broche pleine : 3 tranches !`);
+			pokemon.showSlices();
+		},
+		onSwitchOut(pokemon) {
+			// la broche est rechargée à chaque sortie du terrain
+			pokemon.abilityState.tranches = 3;
+			pokemon.abilityState.shown = '';
+		},
+		onResidualOrder: 28,
+		onResidualSubOrder: 2,
+		onResidual(pokemon) {
+			if (!pokemon.hp) return;
+			const tranches = pokemon.abilityState.tranches;
+			if (!(tranches > 0)) return;
+			pokemon.abilityState.tranches = tranches - 1;
+			this.add('-activate', pokemon, 'ability: Broche Rotative');
+			this.heal(pokemon.baseMaxhp / 8, pokemon, pokemon);
+			this.boost({ spe: 1 }, pokemon, pokemon);
+			this.add('-message', `${pokemon.name} tranche un morceau de kebab ! Il reste ${tranches - 1} tranche(s).`);
+			pokemon.showSlices();
+		},
+		flags: {},
+		name: "Broche Rotative",
+		rating: 4,
+		num: 3100,
+	},
+	patriotisme: {
+		// Le Coq Francais : pose la République (Liberté, Égalité, Fraternité) tant qu'il est sur le terrain
+		onStart(pokemon) {
+			if (this.field.pseudoWeather['republique']) {
+				this.add('-activate', pokemon, 'ability: Patriotisme');
+			} else {
+				// le message -fieldstart affiche déjà la bulle du talent
+				this.field.addPseudoWeather('republique', pokemon, this.effect);
+			}
+			// Égalité : on cumule les boosts (positifs et négatifs) de tout le monde, on les supprime,
+			// puis on les redistribue un par un dans le sens horaire en commençant par le Coq,
+			// stat par stat dans l'ordre Atq, Déf, Atq. Spé, Déf. Spé, Vit, Préc, Esq.
+			// Les Pokémon qui empêchent qu'on touche à leurs boosts (True Emperor) sont exclus.
+			const protege = (p: Pokemon) => p !== pokemon && p.hasAbility('trueemperor');
+			// Sens horaire vu par le joueur du Coq (son camp en bas) : en double, son slot a est en bas à gauche,
+			// puis on remonte vers l'adversaire en haut à gauche (slot b), en haut à droite (slot a),
+			// et on redescend en bas à droite (slot b du camp du Coq). En simple : Coq, adversaire, Coq...
+			// En free for all : ordre horaire des joueurs p1, p4, p2, p3 (le même que Court Change).
+			let cercle: Pokemon[];
+			if (this.gameType === 'freeforall') {
+				cercle = [0, 3, 1, 2].map(n => this.sides[n]?.active[0]);
+			} else {
+				const camp = pokemon.side.active;
+				const adverses = this.sides.filter(side => side !== pokemon.side).flatMap(side => [...side.active].reverse());
+				cercle = [camp[0], ...adverses, ...camp.slice(1).reverse()];
+			}
+			cercle = cercle.filter(p => p?.hp && !protege(p));
+			const depart = cercle.indexOf(pokemon);
+			const participants = depart < 0 ? cercle : [...cercle.slice(depart), ...cercle.slice(0, depart)];
+			const ordreStats: BoostID[] = ['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion'];
+			const nomsStats: { [k in BoostID]: string } = {
+				atk: 'Atq', def: 'Déf', spa: 'Atq. Spé', spd: 'Déf. Spé', spe: 'Vit', accuracy: 'Préc', evasion: 'Esq',
+			};
+			const cumul: { [k in BoostID]?: number } = {};
+			let aRedistribuer = false;
+			for (const p of participants) {
+				for (const stat of ordreStats) {
+					if (p.boosts[stat]) {
+						cumul[stat] = (cumul[stat] || 0) + p.boosts[stat];
+						aRedistribuer = true;
+					}
+				}
+			}
+			if (aRedistribuer && participants.length > 1) {
+				for (const p of participants) {
+					p.clearBoosts();
+					this.add('-clearboost', p, '[silent]');
+				}
+				let tour = 0;
+				for (const stat of ordreStats) {
+					const net = cumul[stat] || 0;
+					const signe = Math.sign(net);
+					for (let unite = 0; unite < Math.abs(net); unite++) {
+						// un Pokémon déjà à +6 / -6 laisse sa part au suivant
+						let essais = participants.length;
+						while (essais-- > 0) {
+							const cible = participants[tour % participants.length];
+							tour++;
+							if (Math.abs(cible.boosts[stat] + signe) <= 6) {
+								cible.boosts[stat] += signe;
+								break;
+							}
+						}
+					}
+				}
+				const resume: string[] = [];
+				for (const p of participants) {
+					const parts: string[] = [];
+					for (const stat of ordreStats) {
+						if (!p.boosts[stat]) continue;
+						this.add('-setboost', p, stat, p.boosts[stat], '[silent]');
+						parts.push(`${p.boosts[stat] > 0 ? '+' : ''}${p.boosts[stat]} ${nomsStats[stat]}`);
+					}
+					resume.push(`${p.name} : ${parts.length ? parts.join(', ') : 'rien'}`);
+				}
+				this.add('-message', `Égalité ! Les boosts de tous sont redistribués. ${resume.join(' / ')}`);
+			}
+
+			// Fraternité : Pain Split général entre tous les Pokémon sur le terrain
+			const actives = this.getAllActive().filter(p => p.hp);
+			if (actives.length < 2) return;
+			const total = actives.reduce((sum, p) => sum + p.hp, 0);
+			const average = Math.floor(total / actives.length) || 1;
+			this.add('-message', `Fraternité ! Tous les Pokémon sur le terrain partagent leurs PV.`);
+			for (const target of actives) {
+				target.sethp(average);
+				this.add('-sethp', target, target.getHealth, '[from] ability: Patriotisme', '[silent]');
+			}
+		},
+		onEnd(pokemon) {
+			for (const other of this.getAllActive()) {
+				if (other !== pokemon && other.hp && other.hasAbility('patriotisme')) return;
+			}
+			this.field.removePseudoWeather('republique');
+		},
+		flags: {},
+		name: "Patriotisme",
+		rating: 4,
+		num: 3101,
+	},
+	protoinitimidate: {
+		onSwitchInPriority: -2,
+		onStart(pokemon) {
+			this.singleEvent('WeatherChange', this.effect, this.effectState, pokemon);
+			let activated = false;
+			for (const target of pokemon.adjacentFoes()) {
+				if (!activated) {
+					this.add('-ability', pokemon, 'Intimidate', 'boost');
+					activated = true;
+				}
+				if (target.volatiles['substitute']) {
+					this.add('-immune', target);
+				} else {
+					this.boost({ atk: -1 }, target, pokemon, null, true);
+				}
+			}
+		},
+		onWeatherChange(pokemon) {
+			// Protosynthesis is not affected by Utility Umbrella
+			if (this.field.isWeather('sunnyday')) {
+				pokemon.addVolatile('protosynthesis');
+			} else if (!pokemon.volatiles['protosynthesis']?.fromBooster && !this.field.isWeather('sunnyday')) {
+				pokemon.removeVolatile('protosynthesis');
+			}
+		},
+		onEnd(pokemon) {
+			delete pokemon.volatiles['protosynthesis'];
+			this.add('-end', pokemon, 'Protosynthesis', '[silent]');
+		},
+		condition: {
+			noCopy: true,
+			onStart(pokemon, source, effect) {
+				if (effect?.name === 'Booster Energy') {
+					this.effectState.fromBooster = true;
+					this.add('-activate', pokemon, 'ability: Protosynthesis', '[fromitem]');
+				} else {
+					this.add('-activate', pokemon, 'ability: Protosynthesis');
+				}
+				this.effectState.bestStat = pokemon.getBestStat(false, true);
+				this.add('-start', pokemon, 'protosynthesis' + this.effectState.bestStat);
+			},
+			onModifyAtkPriority: 5,
+			onModifyAtk(atk, pokemon) {
+				if (this.effectState.bestStat !== 'atk' || pokemon.ignoringAbility()) return;
+				this.debug('Protosynthesis atk boost');
+				return this.chainModify([5325, 4096]);
+			},
+			onModifyDefPriority: 6,
+			onModifyDef(def, pokemon) {
+				if (this.effectState.bestStat !== 'def' || pokemon.ignoringAbility()) return;
+				this.debug('Protosynthesis def boost');
+				return this.chainModify([5325, 4096]);
+			},
+			onModifySpAPriority: 5,
+			onModifySpA(spa, pokemon) {
+				if (this.effectState.bestStat !== 'spa' || pokemon.ignoringAbility()) return;
+				this.debug('Protosynthesis spa boost');
+				return this.chainModify([5325, 4096]);
+			},
+			onModifySpDPriority: 6,
+			onModifySpD(spd, pokemon) {
+				if (this.effectState.bestStat !== 'spd' || pokemon.ignoringAbility()) return;
+				this.debug('Protosynthesis spd boost');
+				return this.chainModify([5325, 4096]);
+			},
+			onModifySpe(spe, pokemon) {
+				if (this.effectState.bestStat !== 'spe' || pokemon.ignoringAbility()) return;
+				this.debug('Protosynthesis spe boost');
+				return this.chainModify(1.5);
+			},
+			onEnd(pokemon) {
+				this.add('-end', pokemon, 'Protosynthesis');
+			},
+		},
+		flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1, failskillswap: 1, notransform: 1 },
+		name: "Protoinitimidate",
+		rating: 3,
+		num: 281,
 	},
 };
