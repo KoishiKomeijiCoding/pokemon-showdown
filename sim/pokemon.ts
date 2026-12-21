@@ -663,6 +663,13 @@ export class Pokemon {
 				stat = this.storedStats['def'];
 			}
 		}
+		if ('potentialroom' in this.battle.field.pseudoWeather) {
+			if (statName === 'atk') {
+				stat = this.storedStats['spa'];
+			} else if (statName === 'spa') {
+				stat = this.storedStats['atk'];
+			}
+		}
 
 		// stat boosts
 		let boosts: SparseBoostsTable = {};
