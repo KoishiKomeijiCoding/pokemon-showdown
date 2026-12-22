@@ -24385,31 +24385,47 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		accuracy: true,
 		basePower: 0,
 		category: "Status",
-		name: "He'll return",
+		name: "He will return",
 		pp: 10,
 		priority: 0,
 		flags: { nonsky: 1, metronome: 1, shitpost: 1 },
 		pseudoWeather:'He will return',
 		condition: {
-			duration: 5,
+			duration: 3,
 			durationCallback(source, effect) {
-				return 5;
+				return 3;
 			},
 			onFieldStart(field, source, effect) {
+				field.returningPkm = source; //on définit dans notre field le pokemon à faire revivre
+				console.log("Notre poke a ressuciter :" + field.returningPkm.name)
 				if (effect?.effectType === 'Ability') {
 					this.add('-fieldstart', 'He will return', '[from] ability: ' + effect.name, `[of] ${source}`);
 				} else {
 					this.add('-fieldstart', 'He will return');
 				}
 			},
+			onFieldEnd(field) {
+				console.log("On tente de faire ressuciter!")
+				if (field.returningPkm == null) return;
+				field.returningPkm.side.pokemonLeft++;
+				/*if (action.target.position < action.pokemon.side.active.length) {
+					this.queue.addChoice({
+						choice: 'instaswitch',
+						pokemon: action.target,
+						target: action.target,
+					});
+				}*/
+				field.returningPkm.fainted = false;
+				field.returningPkm.faintQueued = false;
+				field.returningPkm.subFainted = false;
+				field.returningPkm.status = '';
+				field.returningPkm.hp = 1; // Needed so hp functions works
+				field.returningPkm.sethp(field.returningPkm.maxhp / 2);
+				this.add('-heal', field.returningPkm, field.returningPkm.getHealth, '[from] move: Revival Blessing');
+				//field.returningPkm.side.removeSlotCondition(field.returningPkm, 'revivalblessing');
+			},
 			onFieldResidualOrder: 27,
 			onFieldResidualSubOrder: 7,
-			onFieldEnd(pokemon, field) {
-				for (const pokemon of this.getAllActive()) {
-					this.actions.useMove('revivalblessing', pokemon);
-				}
-				this.add('-fieldend', 'He will return');
-			},
 		},
 		target: "all",
 		type: "Ghost",

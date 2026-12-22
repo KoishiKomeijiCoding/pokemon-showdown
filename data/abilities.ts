@@ -7761,13 +7761,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 1649,
 	},
 	ialwayscomeback: {
-		onTryHit(target, source, move, pokemon) {
+		onTryHit(target, source, move){
 			if (target !== source && move.type === 'Fire') {
 				this.heal(target.baseMaxhp / 4);
 				 this.add('-activate', source, 'ability: I always come back');
 			}
 			if (target !== source && move.type === 'Water') {
-				this.damage(target.baseMaxhp / 8, pokemon);
+				this.damage(target.baseMaxhp / 8, target);
 				 this.add('-activate', source, 'ability: I always come back');
 			}
 		},
@@ -7816,7 +7816,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onBasePowerPriority: 21,
-		onBasePower(basePower, pokemon, target, move, attacker, defender) {
+		onBasePower(basePower, attacker, defender, move) {
 			if (move.hasSheerForce || move.hasSheerForceBoost) return this.chainModify([5325, 4096]);
 			if (move.typeChangerBoosted === this.effect) return this.chainModify([4915, 4096]);
 			const basePowerAfterMultiplier = this.modify(basePower, this.event.modifier);

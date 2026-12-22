@@ -18,6 +18,7 @@ export class Field {
 	terrain: ID;
 	terrainState: EffectState;
 	pseudoWeather: { [id: string]: EffectState };
+	returningPkm: Pokemon | null = null;
 
 	constructor(battle: Battle) {
 		this.battle = battle;
