@@ -7761,14 +7761,14 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		num: 1649,
 	},
 	ialwayscomeback: {
-		onTryHit(target, source, move){
+		onHit(target, source, move){
 			if (target !== source && move.type === 'Fire') {
-				this.heal(target.baseMaxhp / 4);
-				 this.add('-activate', source, 'ability: I always come back');
+				this.heal(target.baseMaxhp / 4,target,target);
+				//this.add('-activate', target, 'ability: I always come back');
 			}
 			if (target !== source && move.type === 'Water') {
-				this.damage(target.baseMaxhp / 8, target);
-				 this.add('-activate', source, 'ability: I always come back');
+				this.damage(target.baseMaxhp / 8, target,target);
+				//this.add('-activate', target, 'ability: I always come back');
 			}
 		},
 		onDamagingHitOrder: 1,

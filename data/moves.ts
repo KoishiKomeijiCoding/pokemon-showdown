@@ -24391,38 +24391,48 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 		flags: { nonsky: 1, metronome: 1, shitpost: 1 },
 		pseudoWeather:'He will return',
 		condition: {
-			duration: 3,
+			duration: 20,
 			durationCallback(source, effect) {
-				return 3;
+				return 20;
 			},
 			onFieldStart(field, source, effect) {
-				field.returningPkm = source; //on définit dans notre field le pokemon à faire revivre
-				console.log("Notre poke a ressuciter :" + field.returningPkm.name)
+				field.returningPkm.push(source);
+				console.log(source.name + "est ajouté à la liste des pokes a ressuciter!")
 				if (effect?.effectType === 'Ability') {
 					this.add('-fieldstart', 'He will return', '[from] ability: ' + effect.name, `[of] ${source}`);
 				} else {
 					this.add('-fieldstart', 'He will return');
 				}
 			},
+			onFieldResidual(field) {
+				for(const pokemon of this.getAllActive()) {
+					if (pokemon.ability === "ialwayscomeback" && !field.returningPkm.includes(pokemon)) {
+						console.log(pokemon.name + "est ajouté à la liste des pokes a ressuciter!")
+						field.returningPkm.push(pokemon);
+					}
+				}
+			},
 			onFieldEnd(field) {
-				console.log("On tente de faire ressuciter!")
-				if (field.returningPkm == null) return;
-				field.returningPkm.side.pokemonLeft++;
-				/*if (action.target.position < action.pokemon.side.active.length) {
-					this.queue.addChoice({
-						choice: 'instaswitch',
-						pokemon: action.target,
-						target: action.target,
-					});
-				}*/
-				field.returningPkm.fainted = false;
-				field.returningPkm.faintQueued = false;
-				field.returningPkm.subFainted = false;
-				field.returningPkm.status = '';
-				field.returningPkm.hp = 1; // Needed so hp functions works
-				field.returningPkm.sethp(field.returningPkm.maxhp / 2);
-				this.add('-heal', field.returningPkm, field.returningPkm.getHealth, '[from] move: Revival Blessing');
-				//field.returningPkm.side.removeSlotCondition(field.returningPkm, 'revivalblessing');
+				for (let pokemon of field.returningPkm) {
+					console.log(pokemon.name + "est de retour !")
+					if (!pokemon.fainted) break;
+					pokemon.side.pokemonLeft++;
+					/*if (action.target.position < action.pokemon.side.active.length) {
+						this.queue.addChoice({
+							choice: 'instaswitch',
+							pokemon: action.target,
+							target: action.target,
+						});
+					}*/
+					pokemon.fainted = false;
+					pokemon.faintQueued = false;
+					pokemon.subFainted = false;
+					pokemon.status = '';
+					pokemon.hp = 1; // Needed so hp functions works
+					pokemon.sethp(pokemon.maxhp / 2);
+					this.add('-heal', pokemon, pokemon.getHealth, '[from] move: Revival Blessing');
+					//field.returningPkm.side.removeSlotCondition(field.returningPkm, 'revivalblessing');
+				}
 			},
 			onFieldResidualOrder: 27,
 			onFieldResidualSubOrder: 7,
