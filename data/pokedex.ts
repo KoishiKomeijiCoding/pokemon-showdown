@@ -22191,6 +22191,7 @@ export const Pokedex: import('../sim/dex-species').SpeciesDataTable = {
 		heightm: 1.3,
 		weightkg: 68,
 		color: "Brown",
+		tags: ["Paradox"],
 		eggGroups: ["Undiscovered"],
 	},
 };
